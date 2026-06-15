@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --agil-yellow: #FFD100;
+  --agil-black: #1A1A1A;
+  --agil-red: #E30613;
+}
