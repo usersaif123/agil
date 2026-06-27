@@ -36,6 +36,10 @@ export const Route = createFileRoute("/dashboard")({
     if (user.role === "superadmin") {
       throw redirect({ to: "/admin/analytics" });
     }
+    // Only manager and client can access dashboard
+    if (!["manager", "client"].includes(user.role)) {
+      throw redirect({ to: "/auth/login" });
+    }
   },
   head: () => ({
     meta: [

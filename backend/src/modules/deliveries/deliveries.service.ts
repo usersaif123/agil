@@ -23,7 +23,14 @@ const ACTIVE_STATUSES = [
   DeliveryStatus.UNLOADING,
 ];
 
-const SUPPLIER_ALLOWED_STATUSES = [DeliveryStatus.EN_ROUTE];
+const SUPPLIER_ALLOWED_TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
+  [DeliveryStatus.BOOKED]: [DeliveryStatus.EN_ROUTE, DeliveryStatus.CANCELLED],
+  [DeliveryStatus.EN_ROUTE]: [DeliveryStatus.ARRIVED, DeliveryStatus.CANCELLED],
+  [DeliveryStatus.ARRIVED]: [DeliveryStatus.UNLOADING, DeliveryStatus.CANCELLED],
+  [DeliveryStatus.UNLOADING]: [DeliveryStatus.COMPLETED],
+  [DeliveryStatus.COMPLETED]: [],
+  [DeliveryStatus.CANCELLED]: [],
+};
 
 const MANAGER_ALLOWED_TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
   [DeliveryStatus.BOOKED]: [DeliveryStatus.EN_ROUTE, DeliveryStatus.CANCELLED],
@@ -226,11 +233,11 @@ export class DeliveriesService {
 
     if (role === Role.SUPPLIER) {
       if (!isOwner) throw new ForbiddenException('You cannot update this delivery');
-      if (!SUPPLIER_ALLOWED_STATUSES.includes(status)) {
-        throw new ForbiddenException('Suppliers can only mark deliveries as en route');
-      }
-      if (delivery.status !== DeliveryStatus.BOOKED) {
-        throw new BadRequestException('Can only mark booked deliveries as en route');
+      const allowed = SUPPLIER_ALLOWED_TRANSITIONS[delivery.status] ?? [];
+      if (!allowed.includes(status)) {
+        throw new BadRequestException(
+          `Cannot transition from ${delivery.status} to ${status}`,
+        );
       }
     } else if (isManager) {
       const allowed = MANAGER_ALLOWED_TRANSITIONS[delivery.status] ?? [];

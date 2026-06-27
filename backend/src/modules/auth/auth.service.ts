@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException, ConflictException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
@@ -79,12 +79,20 @@ export class AuthService {
   }
 
   async register(userData: any) {
-    const hashedPassword = await bcrypt.hash(userData.password, 10);
-    const { password, ...rest } = userData;
-    const user = await this.usersService.create({
-      ...rest,
-      passwordHash: hashedPassword,
-    });
-    return this.login(user);
+    try {
+      const hashedPassword = await bcrypt.hash(userData.password, 10);
+      const { password, ...rest } = userData;
+      const user = await this.usersService.create({
+        ...rest,
+        passwordHash: hashedPassword,
+      });
+      return this.login(user);
+    } catch (error: any) {
+      if (error.code === 11000) {
+        const field = Object.keys(error.keyValue)[0];
+        throw new ConflictException(`${field} already exists`);
+      }
+      throw new BadRequestException(error.message);
+    }
   }
 }

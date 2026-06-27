@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import agilLogo from "@/assets/agil-logo.svg";
+import logoPng from "@/assets/logo.png";
 
 export function Logo({
   className,
@@ -13,28 +13,25 @@ export function Logo({
   variant?: "default" | "light";
   size?: "default" | "lg";
 }) {
-  const iconSize = size === "lg" ? "h-14 w-14" : "h-10 w-10";
+  const iconSize = size === "lg" ? "h-12 w-12" : "h-9 w-9";
 
   return (
-    <Link to="/" className={cn("group inline-flex items-center gap-2.5", className)}>
+    <Link to="/" className={cn("group inline-flex items-center gap-3", className)}>
       <img
-        src={agilLogo}
-        alt="AGIL"
+        src={logoPng}
+        alt="AGIL SMART"
         className={cn(
           iconSize,
-          "shrink-0 motion-safe:transition-transform motion-safe:group-hover:scale-105",
+          "shrink-0 rounded-full transition-transform group-hover:scale-105",
         )}
       />
       {showWordmark && (
-        <div className="flex flex-col leading-none">
-          <span className="font-display text-xl font-extrabold tracking-tight text-foreground">
-            AGIL
-          </span>
-          <span className="text-[0.6rem] font-bold uppercase tracking-[0.25em] text-muted-foreground">
-            Smart Station
-          </span>
+        <div className="flex items-center font-display text-xl font-extrabold tracking-tight">
+          <span className="text-foreground">AGIL</span>
+          <span className="text-[#FEF102] ml-1">SMART</span>
         </div>
       )}
     </Link>
   );
 }
+

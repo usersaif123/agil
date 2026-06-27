@@ -223,10 +223,51 @@
   }
 
   .agil-select {
-    @apply flex h-10 w-full rounded-sm border border-input bg-card px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring;
+    @apply flex h-11 w-full rounded-md border border-border bg-[#2A2B36] px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary;
   }
 
   .text-gradient-accent {
     @apply bg-accent-gradient bg-clip-text text-transparent;
   }
+
+  .agil-input {
+    @apply flex h-11 w-full rounded-md border border-border bg-[#2A2B36] px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary;
+  }
+
+  .agil-label {
+    @apply text-[10px] font-bold uppercase tracking-widest text-[#8F95A3] block mb-1.5;
+  }
+
+  .agil-form-desc {
+    @apply text-sm text-[#8F95A3] mb-6;
+  }
+
+  /* Bay cards styling from screenshot */
+  .bay-card-busy {
+    background: #FFFDE7;
+    border: 1px solid #FFF59D;
+    color: #4A4A4A;
+  }
+
+  .bay-card-free {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+  }
+
+  .bay-card-down {
+    background: #FFF8F8;
+    border: 1px solid #FFCDD2;
+    color: #4A4A4A;
+  }
+
+  /* Table styling */
+  .agil-table-th {
+    @apply text-[10px] font-bold uppercase tracking-wider text-[#8F95A3] py-3 text-left;
+  }
+
+  .agil-table-td {
+    @apply py-4 text-sm text-foreground border-b border-border;
+  }
 }
+

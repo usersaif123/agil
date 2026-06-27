@@ -36,10 +36,21 @@ function RegisterComponent() {
     try {
       const response = await api.post('/auth/register', formData);
       const { user, accessToken, refreshToken } = response.data;
+      
       setAuth(user, accessToken, refreshToken);
-      navigate({ to: '/dashboard' });
+      
+      // Role-based redirection
+      if (user.role === 'superadmin') {
+        navigate({ to: '/admin/analytics' });
+      } else if (user.role === 'supplier') {
+        navigate({ to: '/supplier/deliveries' });
+      } else {
+        navigate({ to: '/dashboard' });
+      }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Registration failed');
+      console.error('Registration error:', err);
+      const message = err.response?.data?.message || err.message || 'Registration failed';
+      setError(message);
     } finally {
       setLoading(false);
     }

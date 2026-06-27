@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createDelivery } from '@/services/deliveries';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
 import type { TruckType } from '@/types/delivery';
 import { TRUCK_TYPE_LABELS } from '@/types/delivery';
 
@@ -37,6 +35,14 @@ export function DeliveryBookingForm({ stationId, onSuccess }: DeliveryBookingFor
       }),
     onSuccess: () => {
       setError('');
+      setForm({
+        scheduledAt: '',
+        estimatedDurationMinutes: '60',
+        deliveryType: 'fuel' as TruckType,
+        truckPlate: '',
+        driverName: '',
+        driverPhone: '',
+      });
       queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       onSuccess?.();
     },
@@ -54,71 +60,105 @@ export function DeliveryBookingForm({ stationId, onSuccess }: DeliveryBookingFor
 
   return (
     <form
-      className="space-y-4"
+      className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
         mutation.mutate();
       }}
     >
       {error && (
-        <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
+        <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive border border-destructive/20">
           {error}
         </div>
       )}
-      <div className="space-y-2">
-        <Label htmlFor="scheduledAt">Delivery date & time</Label>
-        <Input
+      <div>
+        <label htmlFor="scheduledAt" className="agil-label">Delivery date & time</label>
+        <input
           id="scheduledAt"
           type="datetime-local"
           value={form.scheduledAt}
           onChange={handleChange}
           required
+          className="agil-input"
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="estimatedDurationMinutes">Slot duration (minutes)</Label>
-        <Input
-          id="estimatedDurationMinutes"
-          type="number"
-          min={15}
-          max={240}
-          value={form.estimatedDurationMinutes}
+      
+      <div className="grid gap-4 grid-cols-2">
+        <div>
+          <label htmlFor="estimatedDurationMinutes" className="agil-label">Slot duration (min)</label>
+          <input
+            id="estimatedDurationMinutes"
+            type="number"
+            min={15}
+            max={240}
+            value={form.estimatedDurationMinutes}
+            onChange={handleChange}
+            required
+            className="agil-input"
+          />
+        </div>
+        <div>
+          <label htmlFor="deliveryType" className="agil-label">Delivery type</label>
+          <select
+            id="deliveryType"
+            value={form.deliveryType}
+            onChange={handleChange}
+            className="agil-select"
+          >
+            {(Object.keys(TRUCK_TYPE_LABELS) as TruckType[]).map((type) => (
+              <option key={type} value={type}>
+                {TRUCK_TYPE_LABELS[type]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="truckPlate" className="agil-label">Truck plate</label>
+        <input
+          id="truckPlate"
+          value={form.truckPlate}
           onChange={handleChange}
+          placeholder="TN 1234 ABC"
           required
+          className="agil-input"
         />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="deliveryType">Delivery type</Label>
-        <select
-          id="deliveryType"
-          value={form.deliveryType}
-          onChange={handleChange}
-          className="agil-select"
-        >
-          {(Object.keys(TRUCK_TYPE_LABELS) as TruckType[]).map((type) => (
-            <option key={type} value={type}>
-              {TRUCK_TYPE_LABELS[type]}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="truckPlate">Truck plate</Label>
-        <Input id="truckPlate" value={form.truckPlate} onChange={handleChange} required />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="driverName">Driver name</Label>
-          <Input id="driverName" value={form.driverName} onChange={handleChange} required />
+
+      <div className="grid gap-4 grid-cols-2">
+        <div>
+          <label htmlFor="driverName" className="agil-label">Driver name</label>
+          <input
+            id="driverName"
+            value={form.driverName}
+            onChange={handleChange}
+            placeholder="Driver Name"
+            required
+            className="agil-input"
+          />
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="driverPhone">Driver phone</Label>
-          <Input id="driverPhone" type="tel" value={form.driverPhone} onChange={handleChange} required />
+        <div>
+          <label htmlFor="driverPhone" className="agil-label">Driver phone</label>
+          <input
+            id="driverPhone"
+            type="tel"
+            value={form.driverPhone}
+            onChange={handleChange}
+            placeholder="Driver Phone"
+            required
+            className="agil-input"
+          />
         </div>
       </div>
-      <Button type="submit" className="w-full" disabled={mutation.isPending}>
+
+      <button
+        type="submit"
+        disabled={mutation.isPending}
+        className="w-full bg-[#FEF102] text-[#241E20] hover:bg-[#E2D602] disabled:opacity-50 font-bold h-12 rounded-lg transition-all tracking-wide text-sm mt-2"
+      >
         {mutation.isPending ? 'Booking...' : 'Book delivery slot'}
-      </Button>
+      </button>
     </form>
   );
 }

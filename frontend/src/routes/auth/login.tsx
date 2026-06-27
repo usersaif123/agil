@@ -23,13 +23,25 @@ function LoginComponent() {
     e.preventDefault();
     setError('');
     setLoading(true);
+    
     try {
       const response = await api.post('/auth/login', { email, password });
       const { user, accessToken, refreshToken } = response.data;
+      
       setAuth(user, accessToken, refreshToken);
-      navigate({ to: '/dashboard' });
+      
+      // Role-based redirection
+      if (user.role === 'superadmin') {
+        navigate({ to: '/admin/analytics' });
+      } else if (user.role === 'supplier') {
+        navigate({ to: '/supplier/deliveries' });
+      } else {
+        navigate({ to: '/dashboard' });
+      }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Login failed');
+      console.error('Login error:', err);
+      const message = err.response?.data?.message || err.message || 'Login failed';
+      setError(message);
     } finally {
       setLoading(false);
     }
