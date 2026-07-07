@@ -37,16 +37,8 @@ export function Header() {
     navigate({ to: "/" });
   };
 
-  const switchRole = (role: 'client' | 'supplier' | 'manager') => {
+  const switchRole = (_role: 'client' | 'supplier' | 'manager') => {
     // Role switching disabled - users keep their assigned role
-    // if (user) {
-    //   useAuthStore.setState({ user: { ...user, role } });
-    //   if (role === 'supplier') {
-    //     navigate({ to: '/supplier/deliveries' });
-    //   } else {
-    //     navigate({ to: '/dashboard' });
-    //   }
-    // }
   };
 
   // Initials for avatar

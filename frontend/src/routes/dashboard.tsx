@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
+import { NearbyStationsMap } from "@/components/stations/NearbyStationsMap";
 
 export const Route = createFileRoute("/dashboard")({
   beforeLoad: () => {
@@ -158,6 +159,12 @@ function ClientDashboard() {
             </Button>
           </div>
         </div>
+
+        {!isLoading && stations && stations.length > 0 && (
+          <div>
+            <NearbyStationsMap stations={stations} />
+          </div>
+        )}
       </div>
     </SiteShell>
   );

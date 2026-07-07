@@ -45,6 +45,10 @@ export interface Station {
   _id: string;
   name: string;
   address: string;
+  coordinates?: {
+    lat: number;
+    lng: number;
+  };
 }
 
 export const SERVICE_LABELS: Record<ServiceType, string> = {

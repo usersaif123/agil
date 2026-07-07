@@ -6,7 +6,7 @@ import {
 } from '@/services/deliveries';
 import { useDeliverySocket } from '@/hooks/useDeliverySocket';
 import { cn } from '@/lib/utils';
-import { type DeliveryBooking, type DeliveryStatus } from '@/types/delivery';
+import { type DeliveryStatus } from '@/types/delivery';
 import { Trash2, CheckCircle, Navigation } from 'lucide-react';
 
 interface DeliveryBookingsListProps {
