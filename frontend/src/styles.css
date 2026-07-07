@@ -1,0 +1,273 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* AGIL brand tokens */
+    --agil-yellow: #FEF102;
+    --agil-black: #241E20;
+    --agil-white: #FFFFFF;
+    --bg-primary: #16131A;
+    --bg-surface: #221E26;
+    --bg-surface-raised: #2D2832;
+    --text-primary: #F5F3EE;
+    --text-secondary: #9A9499;
+    --border-subtle: #3A3440;
+    --success: #4ADE80;
+    --warning: #FB923C;
+    --danger: #F87171;
+
+    /* Semantic mapping (shadcn-style) */
+    --background: var(--bg-primary);
+    --foreground: var(--text-primary);
+    --card: var(--bg-surface);
+    --card-foreground: var(--text-primary);
+    --popover: var(--bg-surface-raised);
+    --popover-foreground: var(--text-primary);
+    --primary: var(--agil-yellow);
+    --primary-foreground: var(--agil-black);
+    --secondary: var(--bg-surface-raised);
+    --secondary-foreground: var(--text-primary);
+    --muted: var(--bg-surface);
+    --muted-foreground: var(--text-secondary);
+    --accent: var(--agil-yellow);
+    --accent-foreground: var(--agil-black);
+    --destructive: var(--danger);
+    --destructive-foreground: var(--agil-black);
+    --border: var(--border-subtle);
+    --input: var(--border-subtle);
+    --ring: var(--agil-yellow);
+    --success-foreground: var(--agil-black);
+    --warning-foreground: var(--agil-black);
+
+    --chart-1: var(--agil-yellow);
+    --chart-2: var(--success);
+    --chart-3: var(--warning);
+    --chart-4: var(--danger);
+    --chart-5: var(--text-secondary);
+
+    --radius: 0.125rem;
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --shadow-elegant: 0 12px 40px rgba(0, 0, 0, 0.45);
+    --shadow-glow: 0 0 0 1px rgba(254, 241, 2, 0.25), 0 8px 24px rgba(254, 241, 2, 0.12);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply antialiased;
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight text-foreground;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .agil-card {
+    @apply rounded-sm border border-border bg-card shadow-[var(--shadow-card)];
+  }
+
+  .agil-card-raised {
+    @apply agil-card bg-[var(--bg-surface-raised)];
+  }
+
+  .agil-hero {
+    @apply bg-[var(--bg-surface)] border-b border-border;
+  }
+
+  .agil-accent-gradient {
+    background: linear-gradient(135deg, var(--agil-yellow) 0%, #e6d902 100%);
+  }
+
+  .auth-shell {
+    @apply flex min-h-screen items-center justify-center bg-background px-4 py-10;
+  }
+
+  .auth-card {
+    @apply agil-card w-full max-w-md space-y-8 p-8 sm:p-10;
+  }
+
+  .nav-link {
+    @apply rounded-sm px-3 py-2 text-sm font-medium text-muted-foreground transition-colors motion-safe:transition-colors;
+  }
+
+  .nav-link:hover {
+    @apply bg-secondary text-foreground;
+  }
+
+  .nav-link-active {
+    @apply relative text-foreground;
+  }
+
+  .nav-link-active::after {
+    content: '';
+    @apply absolute bottom-0 left-3 right-3 h-0.5 bg-primary;
+  }
+
+  .badge-status {
+    @apply inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold uppercase tracking-wide;
+  }
+
+  .badge-waiting {
+    @apply badge-status bg-secondary text-muted-foreground;
+  }
+
+  .badge-called {
+    @apply badge-status bg-primary text-primary-foreground;
+  }
+
+  .badge-in-progress {
+    @apply badge-status bg-[color-mix(in_srgb,var(--agil-yellow)_25%,transparent)] text-primary;
+  }
+
+  .badge-done {
+    @apply badge-status bg-[color-mix(in_srgb,var(--success)_20%,transparent)] text-[var(--success)];
+  }
+
+  .badge-no-show,
+  .badge-cancelled {
+    @apply badge-status bg-[color-mix(in_srgb,var(--danger)_20%,transparent)] text-[var(--danger)];
+  }
+
+  .badge-en-route {
+    @apply badge-status bg-[color-mix(in_srgb,var(--warning)_20%,transparent)] text-[var(--warning)];
+  }
+
+  .badge-arrived {
+    @apply badge-status bg-[color-mix(in_srgb,var(--agil-yellow)_20%,transparent)] text-primary;
+  }
+
+  .badge-unloading {
+    @apply badge-status bg-[color-mix(in_srgb,var(--warning)_30%,transparent)] text-[var(--warning)];
+  }
+
+  .badge-booked {
+    @apply badge-status bg-secondary text-muted-foreground;
+  }
+
+  .badge-completed {
+    @apply badge-status bg-[color-mix(in_srgb,var(--success)_20%,transparent)] text-[var(--success)];
+  }
+
+  .queue-position {
+    @apply font-display text-5xl font-extrabold leading-none tracking-tight text-primary sm:text-6xl;
+  }
+
+  .kpi-value {
+    @apply font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl;
+  }
+
+  .kpi-label {
+    @apply text-xs font-medium uppercase tracking-widest text-muted-foreground;
+  }
+
+  .delivery-stepper {
+    @apply mt-4 flex items-center justify-between gap-1 overflow-x-auto pb-1;
+  }
+
+  .delivery-step {
+    @apply flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center;
+  }
+
+  .delivery-step-dot {
+    @apply h-2.5 w-2.5 shrink-0 rounded-full border-2 border-border bg-background;
+  }
+
+  .delivery-step-dot.active {
+    @apply border-primary bg-primary;
+  }
+
+  .delivery-step-dot.complete {
+    @apply border-[var(--success)] bg-[var(--success)];
+  }
+
+  .delivery-step-line {
+    @apply mt-1.5 h-0.5 flex-1 min-w-[12px] bg-border;
+  }
+
+  .delivery-step-line.complete {
+    @apply bg-[var(--success)];
+  }
+
+  .delivery-step-label {
+    @apply text-[0.65rem] font-medium leading-tight text-muted-foreground;
+  }
+
+  .delivery-step-label.active {
+    @apply text-primary;
+  }
+
+  .delivery-step-label.complete {
+    @apply text-[var(--success)];
+  }
+
+  .agil-select {
+    @apply flex h-11 w-full rounded-md border border-border bg-[#2A2B36] px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary;
+  }
+
+  .text-gradient-accent {
+    @apply bg-accent-gradient bg-clip-text text-transparent;
+  }
+
+  .agil-input {
+    @apply flex h-11 w-full rounded-md border border-border bg-[#2A2B36] px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary;
+  }
+
+  .agil-label {
+    @apply text-[10px] font-bold uppercase tracking-widest text-[#8F95A3] block mb-1.5;
+  }
+
+  .agil-form-desc {
+    @apply text-sm text-[#8F95A3] mb-6;
+  }
+
+  /* Bay cards styling from screenshot */
+  .bay-card-busy {
+    background: #FFFDE7;
+    border: 1px solid #FFF59D;
+    color: #4A4A4A;
+  }
+
+  .bay-card-free {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+  }
+
+  .bay-card-down {
+    background: #FFF8F8;
+    border: 1px solid #FFCDD2;
+    color: #4A4A4A;
+  }
+
+  /* Table styling */
+  .agil-table-th {
+    @apply text-[10px] font-bold uppercase tracking-wider text-[#8F95A3] py-3 text-left;
+  }
+
+  .agil-table-td {
+    @apply py-4 text-sm text-foreground border-b border-border;
+  }
+}
+
