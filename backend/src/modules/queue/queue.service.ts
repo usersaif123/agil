@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   BadRequestException,
   ConflictException,
+  Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -15,6 +16,7 @@ import { Role } from '../../common/enums/role.enum';
 import { UserDocument } from '../users/schemas/user.schema';
 import { UsersService } from '../users/users.service';
 import { QueueGateway } from '../websockets/queue.gateway';
+import { MailService } from '../mail/mail.service';
 import { CreateQueueTicketDto } from './dto/create-queue-ticket.dto';
 import {
   DEFAULT_SERVICE_TIMES,
@@ -44,10 +46,13 @@ export interface TicketResponse {
 
 @Injectable()
 export class QueueService {
+  private readonly logger = new Logger(QueueService.name);
+
   constructor(
     @InjectModel(Queue.name) private queueModel: Model<QueueDocument>,
     private usersService: UsersService,
     private queueGateway: QueueGateway,
+    private mailService: MailService,
   ) {}
 
   async getQueue(stationId: string, serviceType: ServiceType): Promise<QueueDocument> {
@@ -209,6 +214,16 @@ export class QueueService {
 
     const response = await this.toTicketResponse(queue, savedTicket);
     this.emitQueueUpdate(queue);
+
+    void this.mailService
+      .sendTicketConfirmation(user.email, response)
+      .catch((err) =>
+        this.logger.error(
+          `Failed to send ticket confirmation email to ${user.email}`,
+          err,
+        ),
+      );
+
     return response;
   }
 
