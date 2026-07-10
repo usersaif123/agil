@@ -40,7 +40,7 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
+    const watchId = navigator.geolocation.watchPosition(
       (position) => {
         setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
         setGeoError(null);
@@ -48,8 +48,12 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
       () => {
         setGeoError('Unable to access your position. Showing the default map view.');
       },
-      { enableHighAccuracy: true, timeout: 10000 },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 },
     );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
   }, []);
 
   const stationsWithDistance = useMemo(() => {
