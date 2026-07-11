@@ -33,6 +33,7 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
   const [geoError, setGeoError] = useState<string | null>(null);
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
@@ -76,18 +77,36 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
       });
   }, [stations, userLocation]);
 
-  const selectedStation = useMemo(
-    () => stationsWithDistance.find((station) => station._id === selectedStationId) ?? stationsWithDistance[0],
-    [selectedStationId, stationsWithDistance],
-  );
+  const selectedStation = useMemo(() => {
+    if (!stationsWithDistance.length) return null;
+
+    const matchingStation = stationsWithDistance.find((station) => station._id === selectedStationId);
+    if (matchingStation) return matchingStation;
+
+    return stationsWithDistance[0];
+  }, [selectedStationId, stationsWithDistance]);
 
   useEffect(() => {
-    if (!selectedStation && stationsWithDistance.length > 0) {
-      setSelectedStationId(stationsWithDistance[0]._id);
+    if (stationsWithDistance.length === 0) {
+      setSelectedStationId(null);
+      return;
     }
-  }, [selectedStation, stationsWithDistance]);
 
-  const mapCenter = userLocation ?? selectedStation?.coordinates ?? stationsWithDistance[0]?.coordinates ?? DEFAULT_CENTER;
+    const nearestStationId = stationsWithDistance[0]?._id;
+    if (!nearestStationId) return;
+
+    if (!selectedStationId || !stationsWithDistance.some((station) => station._id === selectedStationId)) {
+      setSelectedStationId(nearestStationId);
+      return;
+    }
+
+    if (userLocation && selectedStationId !== nearestStationId) {
+      setSelectedStationId(nearestStationId);
+    }
+  }, [selectedStationId, stationsWithDistance, userLocation]);
+
+  const mapCenter =
+    userLocation ?? selectedStation?.coordinates ?? stationsWithDistance[0]?.coordinates ?? DEFAULT_CENTER;
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -95,7 +114,7 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
     const map = L.map(mapRef.current, {
       zoomControl: true,
       attributionControl: true,
-    }).setView([mapCenter.lat, mapCenter.lng], 12);
+    }).setView([DEFAULT_CENTER.lat, DEFAULT_CENTER.lng], 12);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
@@ -104,21 +123,37 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
 
     mapInstanceRef.current = map;
 
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+
+    requestAnimationFrame(() => map.invalidateSize());
+
     return () => {
+      window.removeEventListener('resize', onResize);
       map.remove();
       mapInstanceRef.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    map.setView([mapCenter.lat, mapCenter.lng], 12, { animate: true });
+    map.invalidateSize();
   }, [mapCenter.lat, mapCenter.lng]);
 
   useEffect(() => {
-    if (!mapInstanceRef.current) return;
-    mapInstanceRef.current.flyTo([mapCenter.lat, mapCenter.lng], 12, { duration: 0.8 });
-  }, [mapCenter.lat, mapCenter.lng]);
+    const map = mapInstanceRef.current;
+    if (!map) return;
 
-  useEffect(() => {
-    if (!mapInstanceRef.current) return;
+    if (markersLayerRef.current) {
+      markersLayerRef.current.clearLayers();
+      map.removeLayer(markersLayerRef.current);
+    }
 
-    const markersLayer = L.layerGroup().addTo(mapInstanceRef.current);
+    const markersLayer = L.layerGroup().addTo(map);
+    markersLayerRef.current = markersLayer;
 
     if (userLocation) {
       L.marker([userLocation.lat, userLocation.lng], {
@@ -152,6 +187,9 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
 
     return () => {
       markersLayer.clearLayers();
+      if (markersLayerRef.current === markersLayer) {
+        markersLayerRef.current = null;
+      }
     };
   }, [selectedStation, stationsWithDistance, userLocation]);
 
@@ -177,6 +215,7 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
           <div className="flex items-center gap-2 rounded-sm bg-secondary px-3 py-1 text-xs font-semibold text-primary">
             <LocateFixed className="h-3.5 w-3.5" />
             {stationsWithDistance.length} stations
+            {userLocation ? ` • ${stationsWithDistance[0]?.distanceKm?.toFixed(1) ?? '—'} km to nearest` : ''}
           </div>
         </div>
         {geoError ? <p className="mt-2 text-sm text-muted-foreground">{geoError}</p> : null}
