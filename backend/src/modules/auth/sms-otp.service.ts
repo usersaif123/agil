@@ -17,7 +17,11 @@ export class SmsOtpService {
 
   constructor(private readonly configService: ConfigService) {}
 
-  async sendOtp(phone: string, context: OtpContext, meta?: Record<string, any>) {
+  async sendOtp(
+    phone: string,
+    context: OtpContext,
+    meta?: Record<string, any>,
+  ) {
     const normalizedPhone = this.normalizePhone(phone);
     const code = this.generateCode();
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000);

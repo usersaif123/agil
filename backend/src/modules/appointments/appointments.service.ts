@@ -24,7 +24,10 @@ export class AppointmentsService {
     private mailService: MailService,
   ) {}
 
-  async create(dto: CreateAppointmentDto, userId: string): Promise<AppointmentDocument> {
+  async create(
+    dto: CreateAppointmentDto,
+    userId: string,
+  ): Promise<AppointmentDocument> {
     const user = await this.usersService.findById(userId);
     if (!user) {
       throw new NotFoundException('User not found');
@@ -35,7 +38,8 @@ export class AppointmentsService {
       throw new BadRequestException('Scheduled time must be in the future');
     }
 
-    const slotDuration = dto.slotDuration ?? DEFAULT_SERVICE_TIMES[dto.serviceType];
+    const slotDuration =
+      dto.slotDuration ?? DEFAULT_SERVICE_TIMES[dto.serviceType];
 
     const appointment = await this.appointmentModel.create({
       stationId: dto.stationId,

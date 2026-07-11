@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MailerService } from '@nestjs-modules/mailer';
 import { ServiceType } from '../../common/enums/appointment.enum';
+import { PaymentMethod } from '../../common/enums/payment-method.enum';
+import { BirdClient } from '@messagebird/sdk';
+import { Inject } from '@nestjs/common';
 
 const SERVICE_LABELS: Record<ServiceType, string> = {
   [ServiceType.VIDANGE]: 'Vidange (Oil Change)',
@@ -8,42 +10,63 @@ const SERVICE_LABELS: Record<ServiceType, string> = {
   [ServiceType.CONTROLE_TECHNIQUE]: 'Contrôle Technique',
 };
 
+const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  [PaymentMethod.CARTE_AGILIS]: 'Carte Agilis',
+  [PaymentMethod.CARTE_BON]: 'Carte Bon',
+  [PaymentMethod.BON_VALEUR]: 'Bon Valeur',
+};
+
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
 
-  constructor(private readonly mailerService: MailerService) {}
+  constructor(@Inject('BIRD_CLIENT') private readonly birdClient: BirdClient) {}
 
   async sendTicketConfirmation(email: string, ticketData: any): Promise<void> {
     try {
-      await this.mailerService.sendMail({
-        to: email,
+      await this.birdClient.email.send({
+        from: 'onboarding@messagebird.dev',
+        to: [email],
         subject: `Queue Ticket Confirmed — ${ticketData.ticketNumber}`,
         html: this.buildTicketHtml(ticketData),
       });
       this.logger.log(`Ticket confirmation email sent to ${email}`);
     } catch (error) {
-      this.logger.error(`Failed to send ticket confirmation to ${email}`, error);
+      this.logger.error(
+        `Failed to send ticket confirmation to ${email}`,
+        error,
+      );
       throw error;
     }
   }
 
-  async sendBookingConfirmation(email: string, bookingData: any): Promise<void> {
+  async sendBookingConfirmation(
+    email: string,
+    bookingData: any,
+  ): Promise<void> {
     try {
-      await this.mailerService.sendMail({
-        to: email,
+      await this.birdClient.email.send({
+        from: 'onboarding@messagebird.dev',
+        to: [email],
         subject: `Appointment Confirmed — ${this.formatServiceLabel(bookingData.serviceType)}`,
         html: this.buildBookingHtml(bookingData),
       });
       this.logger.log(`Booking confirmation email sent to ${email}`);
     } catch (error) {
-      this.logger.error(`Failed to send booking confirmation to ${email}`, error);
+      this.logger.error(
+        `Failed to send booking confirmation to ${email}`,
+        error,
+      );
       throw error;
     }
   }
 
   private formatServiceLabel(serviceType: ServiceType): string {
     return SERVICE_LABELS[serviceType] ?? serviceType;
+  }
+
+  private formatPaymentMethod(paymentMethod: PaymentMethod): string {
+    return PAYMENT_LABELS[paymentMethod] ?? paymentMethod;
   }
 
   private formatDate(date: Date | string): string {
@@ -55,6 +78,7 @@ export class MailService {
 
   private buildTicketHtml(ticketData: any): string {
     const serviceLabel = this.formatServiceLabel(ticketData.serviceType);
+    const paymentLabel = this.formatPaymentMethod(ticketData.paymentMethod);
 
     return `
 <!DOCTYPE html>
@@ -89,6 +113,10 @@ export class MailService {
                 <tr>
                   <td style="padding:8px 0;font-size:14px;color:#666;">Service</td>
                   <td style="padding:8px 0;font-size:14px;text-align:right;">${serviceLabel}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;font-size:14px;color:#666;">Payment Method</td>
+                  <td style="padding:8px 0;font-size:14px;text-align:right;">${paymentLabel}</td>
                 </tr>
                 <tr>
                   <td style="padding:8px 0;font-size:14px;color:#666;">Position in Queue</td>

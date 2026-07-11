@@ -1,36 +1,24 @@
 import { Module } from '@nestjs/common';
-import { MailerModule } from '@nestjs-modules/mailer';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailService } from './mail.service';
+import { BirdClient } from '@messagebird/sdk';
 
 @Module({
-  imports: [
-    MailerModule.forRootAsync({
-      imports: [ConfigModule],
+  imports: [ConfigModule],
+  providers: [
+    MailService,
+    {
+      provide: 'BIRD_CLIENT',
       useFactory: (configService: ConfigService) => {
-        const port = Number(configService.get<string>('MAIL_PORT')) || 587;
-
-        return {
-          transport: {
-            host: configService.get<string>('MAIL_HOST'),
-            port,
-            secure: port === 465,
-            auth: {
-              user: configService.get<string>('MAIL_USER'),
-              pass: configService.get<string>('MAIL_PASS'),
-            },
-          },
-          defaults: {
-            from:
-              configService.get<string>('MAIL_FROM') ||
-              '"Agil Smart Station" <noreply@agil.tn>',
-          },
-        };
+        const apiKey = configService.get<string>('MESSAGEBIRD_API_KEY');
+        if (!apiKey) {
+          throw new Error('MESSAGEBIRD_API_KEY is not configured');
+        }
+        return new BirdClient({ apiKey });
       },
       inject: [ConfigService],
-    }),
+    },
   ],
-  providers: [MailService],
   exports: [MailService],
 })
 export class MailModule {}

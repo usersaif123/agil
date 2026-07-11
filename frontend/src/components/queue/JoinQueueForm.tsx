@@ -7,7 +7,10 @@ import { Input } from '@/components/ui/input';
 import {
   SERVICE_LABELS,
   SERVICE_TYPES,
+  PAYMENT_LABELS,
+  PAYMENT_METHODS,
   type ServiceType,
+  type PaymentMethod,
 } from '@/types/queue';
 
 interface JoinQueueFormProps {
@@ -17,6 +20,7 @@ interface JoinQueueFormProps {
 
 export function JoinQueueForm({ stationId, onSuccess }: JoinQueueFormProps) {
   const [serviceType, setServiceType] = useState<ServiceType>('vidange');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('carte_agilis');
   const [eta, setEta] = useState('15');
   const [error, setError] = useState('');
   const queryClient = useQueryClient();
@@ -26,6 +30,7 @@ export function JoinQueueForm({ stationId, onSuccess }: JoinQueueFormProps) {
       joinQueue({
         stationId,
         serviceType,
+        paymentMethod,
         estimatedArrivalMinutes: eta ? Number(eta) : undefined,
       }),
     onSuccess: () => {
@@ -57,6 +62,21 @@ export function JoinQueueForm({ stationId, onSuccess }: JoinQueueFormProps) {
           {SERVICE_TYPES.map((type) => (
             <option key={type} value={type}>
               {SERVICE_LABELS[type]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="paymentMethod">Payment Method</Label>
+        <select
+          id="paymentMethod"
+          value={paymentMethod}
+          onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+          className="agil-select"
+        >
+          {PAYMENT_METHODS.map((method) => (
+            <option key={method} value={method}>
+              {PAYMENT_LABELS[method]}
             </option>
           ))}
         </select>

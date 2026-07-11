@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException, BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
@@ -17,7 +22,7 @@ export class AuthService {
 
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.usersService.findByEmail(email);
-    if (user && await bcrypt.compare(pass, user.passwordHash)) {
+    if (user && (await bcrypt.compare(pass, user.passwordHash))) {
       const { passwordHash, ...result } = user.toObject();
       return result;
     }
@@ -48,7 +53,9 @@ export class AuthService {
     }
 
     const phone = user.phone;
-    return this.smsOtpService.sendOtp(phone, 'login', { userId: user._id.toString() });
+    return this.smsOtpService.sendOtp(phone, 'login', {
+      userId: user._id.toString(),
+    });
   }
 
   async verifyLoginOtp(identifier: string, code: string) {
@@ -97,7 +104,7 @@ export class AuthService {
         secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
       });
       const user = await this.usersService.findById(payload.sub);
-      
+
       if (!user || user.refreshToken !== refreshToken) {
         throw new UnauthorizedException();
       }
@@ -109,7 +116,10 @@ export class AuthService {
         expiresIn: '7d',
       });
 
-      await this.usersService.updateRefreshToken(user._id.toString(), newRefreshToken);
+      await this.usersService.updateRefreshToken(
+        user._id.toString(),
+        newRefreshToken,
+      );
 
       return {
         accessToken: newAccessToken,

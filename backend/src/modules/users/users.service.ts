@@ -17,16 +17,22 @@ export class UsersService {
   }
 
   async findByEmailOrPhone(identifier: string): Promise<UserDocument | null> {
-    return this.userModel.findOne({
-      $or: [{ email: identifier }, { phone: identifier }],
-    }).select('+passwordHash').exec();
+    return this.userModel
+      .findOne({
+        $or: [{ email: identifier }, { phone: identifier }],
+      })
+      .select('+passwordHash')
+      .exec();
   }
 
   async findById(id: string): Promise<UserDocument | null> {
     return this.userModel.findById(id).exec();
   }
 
-  async updateRefreshToken(userId: string, refreshToken: string | null): Promise<void> {
+  async updateRefreshToken(
+    userId: string,
+    refreshToken: string | null,
+  ): Promise<void> {
     await this.userModel.findByIdAndUpdate(userId, { refreshToken }).exec();
   }
 

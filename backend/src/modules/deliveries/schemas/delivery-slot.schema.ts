@@ -22,7 +22,11 @@ export class DeliverySlot {
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Station', required: true })
   stationId: string;
 
-  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Supplier', required: true })
+  @Prop({
+    type: MongooseSchema.Types.ObjectId,
+    ref: 'Supplier',
+    required: true,
+  })
   supplierId: string;
 
   @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true })
@@ -49,7 +53,11 @@ export class DeliverySlot {
   @Prop({ required: true, enum: TruckType })
   deliveryType: TruckType;
 
-  @Prop({ required: true, enum: DeliveryStatus, default: DeliveryStatus.BOOKED })
+  @Prop({
+    required: true,
+    enum: DeliveryStatus,
+    default: DeliveryStatus.BOOKED,
+  })
   status: DeliveryStatus;
 
   @Prop({ type: [StatusHistory], default: [] })

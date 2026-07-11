@@ -16,7 +16,9 @@ export class SuppliersService {
       if (existing) return existing;
     }
 
-    let supplier = await this.supplierModel.findOne({ contactEmail: user.email }).exec();
+    let supplier = await this.supplierModel
+      .findOne({ contactEmail: user.email })
+      .exec();
     if (supplier) return supplier;
 
     supplier = await this.supplierModel.create({

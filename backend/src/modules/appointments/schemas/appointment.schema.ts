@@ -1,6 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
-import { AppointmentStatus, ServiceType } from '../../../common/enums/appointment.enum';
+import {
+  AppointmentStatus,
+  ServiceType,
+} from '../../../common/enums/appointment.enum';
 
 export type AppointmentDocument = Appointment & Document;
 
@@ -21,7 +24,11 @@ export class Appointment {
   @Prop({ required: true })
   slotDuration: number;
 
-  @Prop({ required: true, enum: AppointmentStatus, default: AppointmentStatus.PENDING })
+  @Prop({
+    required: true,
+    enum: AppointmentStatus,
+    default: AppointmentStatus.PENDING,
+  })
   status: AppointmentStatus;
 
   @Prop()

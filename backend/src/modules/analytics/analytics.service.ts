@@ -105,8 +105,12 @@ export class AnalyticsService {
     const deliveriesInRange = allDeliveries.filter(
       (d) => d.scheduledAt >= from && d.scheduledAt <= to,
     );
-    const deliveriesToday = allDeliveries.filter((d) => d.scheduledAt >= todayStart);
-    const deliveriesThisWeek = allDeliveries.filter((d) => d.scheduledAt >= weekStart);
+    const deliveriesToday = allDeliveries.filter(
+      (d) => d.scheduledAt >= todayStart,
+    );
+    const deliveriesThisWeek = allDeliveries.filter(
+      (d) => d.scheduledAt >= weekStart,
+    );
 
     const countByStatus = (items: DeliverySlotDocument[]) => {
       const counts: Record<string, number> = {};
@@ -119,7 +123,9 @@ export class AnalyticsService {
     let totalActiveQueueTickets = 0;
     const stationSummaries = stations.map((station) => {
       const sid = station._id.toString();
-      const stationQueues = queues.filter((q) => q.stationId.toString() === sid);
+      const stationQueues = queues.filter(
+        (q) => q.stationId.toString() === sid,
+      );
       const activeTickets = stationQueues
         .flatMap((q) => q.tickets)
         .filter((t) => ACTIVE_TICKET_STATUSES.includes(t.status));
@@ -174,7 +180,9 @@ export class AnalyticsService {
     );
     const avgWaitTimeMinutes =
       waitMinutes.length > 0
-        ? Math.round((waitMinutes.reduce((a, b) => a + b, 0) / waitMinutes.length) * 10) / 10
+        ? Math.round(
+            (waitMinutes.reduce((a, b) => a + b, 0) / waitMinutes.length) * 10,
+          ) / 10
         : 0;
 
     const perStationWait = stations.map((station) => {
@@ -188,7 +196,8 @@ export class AnalyticsService {
         name: station.name,
         avgWaitTimeMinutes:
           mins.length > 0
-            ? Math.round((mins.reduce((a, b) => a + b, 0) / mins.length) * 10) / 10
+            ? Math.round((mins.reduce((a, b) => a + b, 0) / mins.length) * 10) /
+              10
             : 0,
         sampleSize: mins.length,
       };
@@ -201,11 +210,14 @@ export class AnalyticsService {
 
     for (const station of stations) {
       const sid = station._id.toString();
-      const laneCap = station.services.reduce((sum, s) => sum + s.totalSlots, 0) || 3;
+      const laneCap =
+        station.services.reduce((sum, s) => sum + s.totalSlots, 0) || 3;
       totalLaneCapacity += laneCap;
       totalDockCapacity += station.deliveryBays;
 
-      const stationQueues = queues.filter((q) => q.stationId.toString() === sid);
+      const stationQueues = queues.filter(
+        (q) => q.stationId.toString() === sid,
+      );
       activeLaneUsage += stationQueues
         .flatMap((q) => q.tickets)
         .filter((t) => ACTIVE_TICKET_STATUSES.includes(t.status)).length;
@@ -226,7 +238,10 @@ export class AnalyticsService {
         ? Math.round((activeDockUsage / totalDockCapacity) * 1000) / 10
         : 0;
 
-    const hourCounts = Array.from({ length: 24 }, (_, h) => ({ hour: h, count: 0 }));
+    const hourCounts = Array.from({ length: 24 }, (_, h) => ({
+      hour: h,
+      count: 0,
+    }));
     for (const t of tickets) {
       hourCounts[t.takenAt.getHours()].count += 1;
     }
@@ -239,7 +254,9 @@ export class AnalyticsService {
         count: h.count,
       }));
 
-    const noShowCount = tickets.filter((t) => t.status === TicketStatus.NO_SHOW).length;
+    const noShowCount = tickets.filter(
+      (t) => t.status === TicketStatus.NO_SHOW,
+    ).length;
     const totalTickets = tickets.length;
     const noShowRate =
       totalTickets > 0

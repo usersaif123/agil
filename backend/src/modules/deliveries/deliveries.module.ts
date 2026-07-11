@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { DeliverySlot, DeliverySlotSchema } from './schemas/delivery-slot.schema';
+import {
+  DeliverySlot,
+  DeliverySlotSchema,
+} from './schemas/delivery-slot.schema';
 import { DeliveriesService } from './deliveries.service';
 import { DeliveriesController } from './deliveries.controller';
 import { UsersModule } from '../users/users.module';

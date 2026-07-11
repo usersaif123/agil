@@ -1,9 +1,10 @@
 import api from './api';
-import type { QueueTicket, ServiceType, StationQueuesResponse } from '../types/queue';
+import type { QueueTicket, ServiceType, StationQueuesResponse, PaymentMethod } from '../types/queue';
 
 export async function joinQueue(data: {
   stationId: string;
   serviceType: ServiceType;
+  paymentMethod: PaymentMethod;
   estimatedArrivalMinutes?: number;
 }): Promise<QueueTicket> {
   const response = await api.post<QueueTicket>('/queue', data);

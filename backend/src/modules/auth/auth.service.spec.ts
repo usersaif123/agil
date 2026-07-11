@@ -7,7 +7,13 @@ import { ConfigService } from '@nestjs/config';
 
 describe('AuthService', () => {
   let service: AuthService;
-  let usersService: { findByEmailOrPhone: jest.Mock; updateRefreshToken: jest.Mock; create: jest.Mock; findByEmail: jest.Mock; findById: jest.Mock };
+  let usersService: {
+    findByEmailOrPhone: jest.Mock;
+    updateRefreshToken: jest.Mock;
+    create: jest.Mock;
+    findByEmail: jest.Mock;
+    findById: jest.Mock;
+  };
   let smsOtpService: { sendOtp: jest.Mock; verifyOtp: jest.Mock };
 
   beforeEach(async () => {
@@ -48,6 +54,10 @@ describe('AuthService', () => {
 
     await service.initiateLogin({ identifier: 'test@example.com' });
 
-    expect(smsOtpService.sendOtp).toHaveBeenCalledWith('+33600000000', 'login', expect.objectContaining({ userId: 'user-1' }));
+    expect(smsOtpService.sendOtp).toHaveBeenCalledWith(
+      '+33600000000',
+      'login',
+      expect.objectContaining({ userId: 'user-1' }),
+    );
   });
 });

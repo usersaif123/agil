@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { DeliverySlot, DeliverySlotDocument } from './schemas/delivery-slot.schema';
+import {
+  DeliverySlot,
+  DeliverySlotDocument,
+} from './schemas/delivery-slot.schema';
 import { CreateDeliveryDto } from './dto/create-delivery.dto';
 import { DeliveryStatus } from '../../common/enums/delivery.enum';
 import { Role } from '../../common/enums/role.enum';
@@ -26,7 +29,10 @@ const ACTIVE_STATUSES = [
 const SUPPLIER_ALLOWED_TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
   [DeliveryStatus.BOOKED]: [DeliveryStatus.EN_ROUTE, DeliveryStatus.CANCELLED],
   [DeliveryStatus.EN_ROUTE]: [DeliveryStatus.ARRIVED, DeliveryStatus.CANCELLED],
-  [DeliveryStatus.ARRIVED]: [DeliveryStatus.UNLOADING, DeliveryStatus.CANCELLED],
+  [DeliveryStatus.ARRIVED]: [
+    DeliveryStatus.UNLOADING,
+    DeliveryStatus.CANCELLED,
+  ],
   [DeliveryStatus.UNLOADING]: [DeliveryStatus.COMPLETED],
   [DeliveryStatus.COMPLETED]: [],
   [DeliveryStatus.CANCELLED]: [],
@@ -35,7 +41,10 @@ const SUPPLIER_ALLOWED_TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
 const MANAGER_ALLOWED_TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
   [DeliveryStatus.BOOKED]: [DeliveryStatus.EN_ROUTE, DeliveryStatus.CANCELLED],
   [DeliveryStatus.EN_ROUTE]: [DeliveryStatus.ARRIVED, DeliveryStatus.CANCELLED],
-  [DeliveryStatus.ARRIVED]: [DeliveryStatus.UNLOADING, DeliveryStatus.CANCELLED],
+  [DeliveryStatus.ARRIVED]: [
+    DeliveryStatus.UNLOADING,
+    DeliveryStatus.CANCELLED,
+  ],
   [DeliveryStatus.UNLOADING]: [DeliveryStatus.COMPLETED],
   [DeliveryStatus.COMPLETED]: [],
   [DeliveryStatus.CANCELLED]: [],
@@ -158,7 +167,9 @@ export class DeliveriesService {
       deliveryType: dto.deliveryType,
       status: DeliveryStatus.BOOKED,
       bayNumber,
-      statusHistory: [{ status: DeliveryStatus.BOOKED, note: 'Booking created' }],
+      statusHistory: [
+        { status: DeliveryStatus.BOOKED, note: 'Booking created' },
+      ],
     });
 
     const response = this.toResponse(delivery);
@@ -197,7 +208,8 @@ export class DeliveriesService {
   }
 
   async findOne(id: string, userId: string, role: Role) {
-    if (!Types.ObjectId.isValid(id)) throw new NotFoundException('Delivery not found');
+    if (!Types.ObjectId.isValid(id))
+      throw new NotFoundException('Delivery not found');
     const delivery = await this.deliveryModel.findById(id).exec();
     if (!delivery) throw new NotFoundException('Delivery not found');
 
@@ -210,7 +222,10 @@ export class DeliveriesService {
 
     if (role === Role.MANAGER) {
       const user = await this.usersService.findById(userId);
-      if (user?.stationId && delivery.stationId.toString() !== user.stationId.toString()) {
+      if (
+        user?.stationId &&
+        delivery.stationId.toString() !== user.stationId.toString()
+      ) {
         throw new ForbiddenException('Delivery is not for your station');
       }
     }
@@ -232,7 +247,8 @@ export class DeliveriesService {
     const isManager = role === Role.MANAGER || role === Role.SUPERADMIN;
 
     if (role === Role.SUPPLIER) {
-      if (!isOwner) throw new ForbiddenException('You cannot update this delivery');
+      if (!isOwner)
+        throw new ForbiddenException('You cannot update this delivery');
       const allowed = SUPPLIER_ALLOWED_TRANSITIONS[delivery.status] ?? [];
       if (!allowed.includes(status)) {
         throw new BadRequestException(
@@ -248,7 +264,10 @@ export class DeliveriesService {
       }
       if (role === Role.MANAGER) {
         const user = await this.usersService.findById(userId);
-        if (user?.stationId && delivery.stationId.toString() !== user.stationId.toString()) {
+        if (
+          user?.stationId &&
+          delivery.stationId.toString() !== user.stationId.toString()
+        ) {
           throw new ForbiddenException('Delivery is not for your station');
         }
       }
@@ -276,11 +295,18 @@ export class DeliveriesService {
       throw new ForbiddenException('You cannot cancel this delivery');
     }
 
-    if ([DeliveryStatus.COMPLETED, DeliveryStatus.CANCELLED].includes(delivery.status)) {
+    if (
+      [DeliveryStatus.COMPLETED, DeliveryStatus.CANCELLED].includes(
+        delivery.status,
+      )
+    ) {
       throw new BadRequestException('Delivery is already closed');
     }
 
-    if (role === Role.SUPPLIER && delivery.status === DeliveryStatus.UNLOADING) {
+    if (
+      role === Role.SUPPLIER &&
+      delivery.status === DeliveryStatus.UNLOADING
+    ) {
       throw new BadRequestException('Cannot cancel while unloading');
     }
 

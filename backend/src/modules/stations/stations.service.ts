@@ -36,9 +36,21 @@ const WEEK_HOURS: SeedOperatingHours[] = [
 ];
 
 const FULL_SERVICES: SeedService[] = [
-  { name: ServiceType.VIDANGE, avgDurationMinutes: DEFAULT_SERVICE_TIMES[ServiceType.VIDANGE], totalSlots: 2 },
-  { name: ServiceType.LAVAGE, avgDurationMinutes: DEFAULT_SERVICE_TIMES[ServiceType.LAVAGE], totalSlots: 2 },
-  { name: ServiceType.CONTROLE_TECHNIQUE, avgDurationMinutes: DEFAULT_SERVICE_TIMES[ServiceType.CONTROLE_TECHNIQUE], totalSlots: 1 },
+  {
+    name: ServiceType.VIDANGE,
+    avgDurationMinutes: DEFAULT_SERVICE_TIMES[ServiceType.VIDANGE],
+    totalSlots: 2,
+  },
+  {
+    name: ServiceType.LAVAGE,
+    avgDurationMinutes: DEFAULT_SERVICE_TIMES[ServiceType.LAVAGE],
+    totalSlots: 2,
+  },
+  {
+    name: ServiceType.CONTROLE_TECHNIQUE,
+    avgDurationMinutes: DEFAULT_SERVICE_TIMES[ServiceType.CONTROLE_TECHNIQUE],
+    totalSlots: 1,
+  },
 ];
 
 const SEED_STATIONS: SeedStation[] = [
@@ -123,7 +135,10 @@ export class StationsService implements OnModuleInit {
         .exec();
       if (existing) continue;
 
-      const created = await this.stationModel.create({ ...seed, isActive: true });
+      const created = await this.stationModel.create({
+        ...seed,
+        isActive: true,
+      });
       if (!this.defaultStationId) {
         this.defaultStationId = created._id.toString();
       }

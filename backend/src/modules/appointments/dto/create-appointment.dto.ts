@@ -1,4 +1,11 @@
-import { IsDateString, IsEnum, IsMongoId, IsNumber, IsOptional, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsMongoId,
+  IsNumber,
+  IsOptional,
+  Min,
+} from 'class-validator';
 import { ServiceType } from '../../../common/enums/appointment.enum';
 
 export class CreateAppointmentDto {

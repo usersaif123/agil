@@ -5,7 +5,9 @@ import { SuppliersService } from './suppliers.service';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Supplier.name, schema: SupplierSchema }]),
+    MongooseModule.forFeature([
+      { name: Supplier.name, schema: SupplierSchema },
+    ]),
   ],
   providers: [SuppliersService],
   exports: [SuppliersService],

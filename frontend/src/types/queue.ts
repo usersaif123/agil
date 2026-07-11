@@ -7,6 +7,8 @@ export type TicketStatus =
   | 'done'
   | 'no_show';
 
+export type PaymentMethod = 'carte_agilis' | 'carte_bon' | 'bon_valeur';
+
 export interface QueueTicket {
   id: string;
   ticketNumber: string;
@@ -16,6 +18,7 @@ export interface QueueTicket {
   status: TicketStatus;
   priority: number;
   isVirtual: boolean;
+  paymentMethod: PaymentMethod;
   eta?: number;
   estimatedWaitMinutes: number;
   position: number;
@@ -56,6 +59,18 @@ export const SERVICE_LABELS: Record<ServiceType, string> = {
   lavage: 'Lavage',
   controle_technique: 'Contrôle technique',
 };
+
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  carte_agilis: 'Carte Agilis',
+  carte_bon: 'Carte Bon',
+  bon_valeur: 'Bon Valeur',
+};
+
+export const PAYMENT_METHODS: PaymentMethod[] = [
+  'carte_agilis',
+  'carte_bon',
+  'bon_valeur',
+];
 
 export const SERVICE_TYPES: ServiceType[] = [
   'vidange',

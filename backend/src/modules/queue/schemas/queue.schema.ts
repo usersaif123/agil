@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
 import { TicketStatus } from '../../../common/enums/queue.enum';
 import { ServiceType } from '../../../common/enums/appointment.enum';
+import { PaymentMethod } from '../../../common/enums/payment-method.enum';
 
 export type QueueDocument = Queue & Document;
 export type TicketDocument = Ticket & Document;
@@ -25,6 +26,9 @@ export class Ticket {
 
   @Prop({ required: true, default: false })
   isVirtual: boolean;
+
+  @Prop({ type: String, enum: PaymentMethod })
+  paymentMethod?: PaymentMethod;
 
   /** Estimated arrival in minutes ("I'll be there in X min") */
   @Prop()
