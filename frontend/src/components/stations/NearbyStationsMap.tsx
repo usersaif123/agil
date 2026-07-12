@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LocateFixed, MapPin, Navigation } from 'lucide-react';
+import { LocateFixed, MapPin, Navigation, Loader2 } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Station } from '@/types/queue';
@@ -13,7 +13,10 @@ type Coordinates = {
   lng: number;
 };
 
+type RouteCoordinates = [number, number][];
+
 const DEFAULT_CENTER: Coordinates = { lat: 36.8065, lng: 10.1815 };
+const OSRM_API_BASE = 'https://router.project-osrm.org/route/v1/driving';
 
 function getDistanceKm(from: Coordinates, to: Coordinates) {
   const toRad = (value: number) => (value * Math.PI) / 180;
@@ -27,13 +30,47 @@ function getDistanceKm(from: Coordinates, to: Coordinates) {
   return earthRadiusKm * c;
 }
 
+async function fetchRoute(
+  from: Coordinates,
+  to: Coordinates,
+): Promise<{ coordinates: RouteCoordinates; distanceKm: number } | null> {
+  try {
+    const url = `${OSRM_API_BASE}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`;
+    const response = await fetch(url);
+    if (!response.ok) return null;
+
+    const data = await response.json();
+    if (!data.routes || data.routes.length === 0) return null;
+
+    const route = data.routes[0];
+    const coordinates = route.geometry.coordinates.map(
+      (coord: [number, number]) => [coord[1], coord[0]] as [number, number],
+    );
+    const distanceKm = route.distance / 1000;
+
+    return { coordinates, distanceKm };
+  } catch {
+    return null;
+  }
+}
+
 export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
   const [selectedStationId, setSelectedStationId] = useState<string | null>(stations[0]?._id ?? null);
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null);
   const [geoError, setGeoError] = useState<string | null>(null);
+  const [routeCoordinates, setRouteCoordinates] = useState<RouteCoordinates | null>(null);
+  const [routeDistanceKm, setRouteDistanceKm] = useState<number | null>(null);
+  const [isLoadingRoute, setIsLoadingRoute] = useState(false);
+  const hasUserSelectedRef = useRef(false);
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.Polyline | null>(null);
+
+  const handleSelectStation = (stationId: string) => {
+    hasUserSelectedRef.current = true;
+    setSelectedStationId(stationId);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined' || !('geolocation' in navigator)) {
@@ -89,21 +126,23 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
   useEffect(() => {
     if (stationsWithDistance.length === 0) {
       setSelectedStationId(null);
+      hasUserSelectedRef.current = false;
       return;
     }
 
     const nearestStationId = stationsWithDistance[0]?._id;
     if (!nearestStationId) return;
 
-    if (!selectedStationId || !stationsWithDistance.some((station) => station._id === selectedStationId)) {
+    if (!hasUserSelectedRef.current) {
       setSelectedStationId(nearestStationId);
       return;
     }
 
-    if (userLocation && selectedStationId !== nearestStationId) {
+    if (!selectedStationId || !stationsWithDistance.some((station) => station._id === selectedStationId)) {
+      hasUserSelectedRef.current = false;
       setSelectedStationId(nearestStationId);
     }
-  }, [selectedStationId, stationsWithDistance, userLocation]);
+  }, [stationsWithDistance, selectedStationId]);
 
   const mapCenter =
     userLocation ?? selectedStation?.coordinates ?? stationsWithDistance[0]?.coordinates ?? DEFAULT_CENTER;
@@ -193,6 +232,66 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
     };
   }, [selectedStation, stationsWithDistance, userLocation]);
 
+  useEffect(() => {
+    let isCancelled = false;
+
+    const drawRoute = async () => {
+      if (!userLocation || !selectedStation?.coordinates) {
+        setRouteCoordinates(null);
+        setRouteDistanceKm(null);
+        return;
+      }
+
+      setIsLoadingRoute(true);
+      const result = await fetchRoute(userLocation, selectedStation.coordinates);
+
+      if (!isCancelled) {
+        if (result) {
+          setRouteCoordinates(result.coordinates);
+          setRouteDistanceKm(result.distanceKm);
+        } else {
+          setRouteCoordinates(null);
+          setRouteDistanceKm(null);
+        }
+        setIsLoadingRoute(false);
+      }
+    };
+
+    drawRoute();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [selectedStation, userLocation]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    if (routeLayerRef.current) {
+      map.removeLayer(routeLayerRef.current);
+      routeLayerRef.current = null;
+    }
+
+    if (routeCoordinates && routeCoordinates.length > 0) {
+      routeLayerRef.current = L.polyline(routeCoordinates, {
+        color: '#0f766e',
+        weight: 5,
+        opacity: 0.85,
+        dashArray: '8 6',
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).addTo(map);
+    }
+
+    return () => {
+      if (routeLayerRef.current) {
+        map.removeLayer(routeLayerRef.current);
+        routeLayerRef.current = null;
+      }
+    };
+  }, [routeCoordinates]);
+
   if (!stationsWithDistance.length) {
     return (
       <div className="agil-card p-6">
@@ -236,7 +335,7 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
                 <button
                   key={station._id}
                   type="button"
-                  onClick={() => setSelectedStationId(station._id)}
+                  onClick={() => handleSelectStation(station._id)}
                   className={`w-full rounded-md border p-3 text-left transition ${
                     isActive ? 'border-primary bg-[color-mix(in_srgb,var(--primary)_12%,transparent)]' : 'border-border hover:border-primary/40'
                   }`}
@@ -260,7 +359,23 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
             <div className="mt-4 rounded-md border border-border bg-[color-mix(in_srgb,var(--bg-surface)_90%,transparent)] p-3">
               <p className="text-sm font-semibold text-foreground">{selectedStation.name}</p>
               <p className="mt-1 text-sm text-muted-foreground">{selectedStation.address}</p>
-              {selectedStation.coordinates ? (
+              {routeDistanceKm !== null ? (
+                <p className="mt-2 text-xs font-medium text-primary">
+                  {isLoadingRoute ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Calculating route...
+                    </span>
+                  ) : (
+                    `Route distance: ${routeDistanceKm.toFixed(1)} km`
+                  )}
+                </p>
+              ) : (
+                <p className="mt-2 text-xs font-medium text-muted-foreground">
+                  {userLocation ? 'Route unavailable' : 'Enable location to see route'}
+                </p>
+              )}
+              {selectedStation.coordinates && userLocation ? (
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${selectedStation.coordinates.lat},${selectedStation.coordinates.lng}`}
                   target="_blank"
@@ -268,7 +383,17 @@ export function NearbyStationsMap({ stations }: NearbyStationsMapProps) {
                   className="mt-3 inline-flex items-center gap-2 text-sm text-primary"
                 >
                   <Navigation className="h-4 w-4" />
-                  <span>Open directions</span>
+                  <span>Open in Google Maps</span>
+                </a>
+              ) : selectedStation.coordinates ? (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${selectedStation.coordinates.lat},${selectedStation.coordinates.lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 inline-flex items-center gap-2 text-sm text-primary"
+                >
+                  <Navigation className="h-4 w-4" />
+                  <span>Open in Google Maps</span>
                 </a>
               ) : null}
             </div>

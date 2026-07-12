@@ -18,6 +18,7 @@ import { UserDocument } from '../users/schemas/user.schema';
 import { UsersService } from '../users/users.service';
 import { QueueGateway } from '../websockets/queue.gateway';
 import { MailService } from '../mail/mail.service';
+import { StationsService } from '../stations/stations.service';
 import { CreateQueueTicketDto } from './dto/create-queue-ticket.dto';
 import {
   DEFAULT_SERVICE_TIMES,
@@ -29,6 +30,7 @@ export interface TicketResponse {
   ticketNumber: string;
   clientId: string;
   stationId: string;
+  stationName?: string;
   serviceType: ServiceType;
   status: TicketStatus;
   priority: number;
@@ -39,6 +41,7 @@ export interface TicketResponse {
   position: number;
   createdAt: Date;
   calledAt?: Date;
+  counterNumber?: string;
   client?: {
     firstName: string;
     lastName: string;
@@ -55,6 +58,7 @@ export class QueueService {
     private usersService: UsersService,
     private queueGateway: QueueGateway,
     private mailService: MailService,
+    private stationsService: StationsService,
   ) {}
 
   async getQueue(
@@ -151,11 +155,16 @@ export class QueueService {
           1
         : 0;
 
+    const station = await this.stationsService.findById(
+      queue.stationId.toString(),
+    );
+
     const response: TicketResponse = {
       id: ticket._id.toString(),
       ticketNumber: ticket.ticketNumber,
       clientId: ticket.clientId.toString(),
       stationId: queue.stationId.toString(),
+      stationName: station?.name,
       serviceType: queue.serviceType,
       status: ticket.status,
       priority: ticket.priority,
@@ -170,6 +179,7 @@ export class QueueService {
       position,
       createdAt: ticket.takenAt,
       calledAt: ticket.calledAt,
+      counterNumber: ticket.counterNumber,
     };
 
     if (includeClient) {
@@ -250,6 +260,7 @@ export class QueueService {
 
     const response = await this.toTicketResponse(queue, savedTicket);
     this.emitQueueUpdate(queue);
+    this.queueGateway.notifyAgentNewTicket(dto.stationId, response);
 
     void this.mailService
       .sendTicketConfirmation(user.email, response)
@@ -282,7 +293,9 @@ export class QueueService {
         );
 
         const isManager =
-          requesterRole === Role.MANAGER || requesterRole === Role.SUPERADMIN;
+          requesterRole === Role.MANAGER ||
+          requesterRole === Role.SUPERADMIN ||
+          requesterRole === Role.AGENT_GUILLET;
 
         const tickets = await Promise.all(
           queue.tickets
@@ -331,7 +344,10 @@ export class QueueService {
     return this.toTicketResponse(queue, ticket, isManager);
   }
 
-  async callTicket(ticketId: string): Promise<TicketResponse> {
+  async callTicket(
+    ticketId: string,
+    callerId?: string,
+  ): Promise<TicketResponse> {
     const { queue, ticket } = await this.findTicketContext(ticketId);
 
     if (ticket.status !== TicketStatus.WAITING) {
@@ -341,6 +357,16 @@ export class QueueService {
     ticket.status = TicketStatus.CALLED;
     ticket.calledAt = new Date();
     queue.currentlyServing = ticket.ticketNumber;
+
+    let counterNumber: string | undefined;
+    if (callerId) {
+      const caller = await this.usersService.findById(callerId);
+      if (caller?.counterNumber) {
+        counterNumber = caller.counterNumber;
+        ticket.counterNumber = counterNumber;
+      }
+    }
+
     await queue.save();
 
     const response = await this.toTicketResponse(queue, ticket, true);

@@ -4,6 +4,7 @@ import {
   MinLength,
   IsEnum,
   IsOptional,
+  IsMongoId,
 } from 'class-validator';
 import { Role } from '../../../common/enums/role.enum';
 
@@ -27,4 +28,12 @@ export class RegisterDto {
   @IsEnum(Role)
   @IsOptional()
   role?: Role;
+
+  @IsMongoId()
+  @IsOptional()
+  stationId?: string;
+
+  @IsString()
+  @IsOptional()
+  counterNumber?: string;
 }

@@ -45,6 +45,9 @@ export class Ticket {
 
   @Prop()
   servedAt?: Date;
+
+  @Prop()
+  counterNumber?: string;
 }
 
 export const TicketSchema = SchemaFactory.createForClass(Ticket);

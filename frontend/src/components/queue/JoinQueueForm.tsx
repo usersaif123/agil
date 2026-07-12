@@ -12,30 +12,36 @@ import {
   type ServiceType,
   type PaymentMethod,
 } from '@/types/queue';
+import type { Station } from '@/types/queue';
 
 interface JoinQueueFormProps {
-  stationId: string;
+  stationId?: string;
+  stations?: Station[];
   onSuccess?: () => void;
 }
 
-export function JoinQueueForm({ stationId, onSuccess }: JoinQueueFormProps) {
+export function JoinQueueForm({ stationId, stations, onSuccess }: JoinQueueFormProps) {
+  const initialStationId = stationId || stations?.[0]?._id || '';
+  const [selectedStationId, setSelectedStationId] = useState<string>(initialStationId);
   const [serviceType, setServiceType] = useState<ServiceType>('vidange');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('carte_agilis');
   const [eta, setEta] = useState('15');
   const [error, setError] = useState('');
   const queryClient = useQueryClient();
 
+  const activeStationId = selectedStationId || stationId || '';
+
   const mutation = useMutation({
     mutationFn: () =>
       joinQueue({
-        stationId,
+        stationId: activeStationId,
         serviceType,
         paymentMethod,
         estimatedArrivalMinutes: eta ? Number(eta) : undefined,
       }),
     onSuccess: () => {
       setError('');
-      queryClient.invalidateQueries({ queryKey: ['queue', stationId] });
+      queryClient.invalidateQueries({ queryKey: ['queue', activeStationId] });
       onSuccess?.();
     },
     onError: (err: { response?: { data?: { message?: string | string[] } } }) => {
@@ -44,11 +50,38 @@ export function JoinQueueForm({ stationId, onSuccess }: JoinQueueFormProps) {
     },
   });
 
+  const stationOptions = stations && stations.length > 0 ? stations : (stationId ? [] : []);
+
+  if (!activeStationId) {
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-muted-foreground">No station available.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {error && (
         <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
           {error}
+        </div>
+      )}
+      {stationOptions.length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor="station">Station</Label>
+          <select
+            id="station"
+            value={selectedStationId}
+            onChange={(e) => setSelectedStationId(e.target.value)}
+            className="agil-select"
+          >
+            {stationOptions.map((station) => (
+              <option key={station._id} value={station._id}>
+                {station.name} — {station.address}
+              </option>
+            ))}
+          </select>
         </div>
       )}
       <div className="space-y-2">

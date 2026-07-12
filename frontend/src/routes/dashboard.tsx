@@ -4,6 +4,8 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { getStations } from "@/services/stations";
 import { JoinQueueForm } from "@/components/queue/JoinQueueForm";
 import { ClientQueuePanel } from "@/components/queue/ClientQueuePanel";
+import { AgentQueuePanel } from "@/components/queue/AgentQueuePanel";
+import { AgentTicketHistory } from "@/components/queue/AgentTicketHistory";
 import { ManagerQueueLanes } from "@/components/queue/ManagerQueueLanes";
 import {
   ResponsiveContainer,
@@ -37,8 +39,8 @@ export const Route = createFileRoute("/dashboard")({
     if (user.role === "superadmin") {
       throw redirect({ to: "/admin/analytics" });
     }
-    // Only manager and client can access dashboard
-    if (!["manager", "client"].includes(user.role)) {
+    // Only manager, client and agent guichet can access dashboard
+    if (!["manager", "client", "agent_guichet"].includes(user.role)) {
       throw redirect({ to: "/auth/login" });
     }
   },
@@ -102,7 +104,48 @@ function Dashboard() {
     return <SupplierDashboard />;
   }
 
+  if (user.role === 'agent_guichet') {
+    return <AgentDashboard />;
+  }
+
   return <div>Role not supported</div>;
+}
+
+function AgentDashboard() {
+  const user = useAuthStore((state) => state.user);
+  const { data: stations } = useQuery({
+    queryKey: ['stations'],
+    queryFn: getStations,
+  });
+  const myStation = stations?.find((s) => s._id === user?.stationId);
+  const stationId = myStation?._id;
+
+  return (
+    <SiteShell>
+      <section className="border-b border-border bg-[var(--bg-surface)]">
+        <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+          <p className="kpi-label">Agent Guichet</p>
+          <h1 className="mt-2 font-display text-3xl font-bold">
+            {myStation ? myStation.name : 'Station'}
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            {myStation ? myStation.address : 'Loading station...'}
+          </p>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-7xl space-y-6 px-5 py-8 lg:px-8">
+        {stationId ? (
+          <>
+            <AgentQueuePanel stationId={stationId} />
+            <AgentTicketHistory stationId={stationId} />
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">No station assigned to your account.</p>
+        )}
+      </div>
+    </SiteShell>
+  );
 }
 
 function ClientDashboard() {
@@ -130,7 +173,7 @@ function ClientDashboard() {
           <div>
             <h2 className="font-display text-lg font-semibold">Your tickets</h2>
             <div className="mt-4">
-              <ClientQueuePanel stationId={stationId} />
+              <ClientQueuePanel stations={stations ?? []} />
             </div>
           </div>
         )}
@@ -141,13 +184,13 @@ function ClientDashboard() {
             <p className="mt-2 text-sm text-muted-foreground">
               Join the virtual queue for station services.
             </p>
-            {isLoading || !stationId ? (
-              <p className="mt-4 text-sm text-muted-foreground">Loading...</p>
-            ) : (
-              <div className="mt-4">
-                <JoinQueueForm stationId={stationId} />
-              </div>
-            )}
+        {isLoading || !stationId ? (
+          <p className="mt-4 text-sm text-muted-foreground">Loading...</p>
+        ) : (
+          <div className="mt-4">
+            <JoinQueueForm stations={stations} />
+          </div>
+        )}
           </div>
           <div className="agil-card p-6">
             <h2 className="font-display font-semibold">Book Appointment</h2>

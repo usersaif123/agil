@@ -79,6 +79,7 @@ export class MailService {
   private buildTicketHtml(ticketData: any): string {
     const serviceLabel = this.formatServiceLabel(ticketData.serviceType);
     const paymentLabel = this.formatPaymentMethod(ticketData.paymentMethod);
+    const stationName = ticketData.stationName || ticketData.stationId;
 
     return `
 <!DOCTYPE html>
@@ -109,6 +110,10 @@ export class MailService {
                 <tr>
                   <td style="padding:8px 0;font-size:14px;color:#666;">Ticket Number</td>
                   <td style="padding:8px 0;font-size:16px;font-weight:bold;text-align:right;">${ticketData.ticketNumber}</td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;font-size:14px;color:#666;">Station</td>
+                  <td style="padding:8px 0;font-size:14px;text-align:right;">${stationName}</td>
                 </tr>
                 <tr>
                   <td style="padding:8px 0;font-size:14px;color:#666;">Service</td>

@@ -13,7 +13,12 @@ export function useQueueSocket(
   onUpdate: () => void,
 ) {
   const onUpdateRef = useRef(onUpdate);
-  onUpdateRef.current = onUpdate;
+
+  useEffect(() => {
+    onUpdateRef.current = onUpdate;
+  });
+
+  const serviceTypesKey = serviceTypes.join(',');
 
   useEffect(() => {
     if (!stationId) return;
@@ -33,5 +38,6 @@ export function useQueueSocket(
       socket.off('ticket:called', handleUpdate);
       socket.disconnect();
     };
-  }, [stationId, serviceTypes.join(',')]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stationId, serviceTypesKey]);
 }

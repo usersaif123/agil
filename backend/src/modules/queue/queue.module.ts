@@ -5,12 +5,14 @@ import { QueueService } from './queue.service';
 import { QueueController } from './queue.controller';
 import { UsersModule } from '../users/users.module';
 import { MailModule } from '../mail/mail.module';
+import { StationsModule } from '../stations/stations.module';
 
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: Queue.name, schema: QueueSchema }]),
     UsersModule,
     MailModule,
+    StationsModule,
   ],
   exports: [QueueService],
   providers: [QueueService],

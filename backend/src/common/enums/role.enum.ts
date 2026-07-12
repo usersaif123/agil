@@ -3,4 +3,5 @@ export enum Role {
   SUPPLIER = 'supplier',
   MANAGER = 'manager',
   SUPERADMIN = 'superadmin',
+  AGENT_GUILLET = 'agent_guichet',
 }

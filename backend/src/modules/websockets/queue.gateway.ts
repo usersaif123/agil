@@ -56,6 +56,11 @@ export class QueueGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.server.to(roomName).emit('ticket:called', data);
   }
 
+  notifyAgentNewTicket(stationId: string, data: unknown) {
+    const roomName = `agent:${stationId}`;
+    this.server.to(roomName).emit('agent:new-ticket', data);
+  }
+
   notifyDeliveryStatusUpdate(stationId: string, data: any) {
     const roomName = `station:${stationId}`;
     this.server.to(roomName).emit('delivery:status', data);

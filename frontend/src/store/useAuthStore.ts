@@ -6,7 +6,8 @@ interface User {
   email: string;
   firstName: string;
   lastName: string;
-  role: 'client' | 'supplier' | 'manager' | 'superadmin';
+  role: 'client' | 'supplier' | 'manager' | 'superadmin' | 'agent_guichet';
+  stationId?: string;
 }
 
 interface AuthState {

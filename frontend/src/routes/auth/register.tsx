@@ -1,7 +1,9 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useQuery } from '@tanstack/react-query';
 import api from '../../services/api';
+import { getStations } from '../../services/stations';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -19,6 +21,8 @@ function RegisterComponent() {
     lastName: '',
     phone: '',
     role: 'client',
+    stationId: '',
+    counterNumber: '',
   });
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'form' | 'otp'>('form');
@@ -26,6 +30,13 @@ function RegisterComponent() {
   const [loading, setLoading] = useState(false);
   const setAuth = useAuthStore((state) => state.setAuth);
   const navigate = useNavigate();
+
+  const { data: stations } = useQuery({
+    queryKey: ['stations'],
+    queryFn: getStations,
+  });
+
+  const isAgent = formData.role === 'agent_guichet';
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.id]: e.target.value });
@@ -52,7 +63,14 @@ function RegisterComponent() {
     setLoading(true);
     try {
       await api.post('/auth/register/verify-otp', { phone: formData.phone, code });
-      const response = await api.post('/auth/register', formData);
+      const payload = isAgent
+        ? {
+            ...formData,
+            stationId: formData.stationId || undefined,
+            counterNumber: formData.counterNumber || undefined,
+          }
+        : formData;
+      const response = await api.post('/auth/register', payload);
       const { user, accessToken, refreshToken } = response.data;
 
       setAuth(user, accessToken, refreshToken);
@@ -154,8 +172,40 @@ function RegisterComponent() {
                 >
                   <option value="client">Client</option>
                   <option value="supplier">Fournisseur (Supplier)</option>
+                  <option value="agent_guichet">Agent Guichet</option>
                 </select>
               </div>
+              {isAgent && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="stationId">Station</Label>
+                    <select
+                      id="stationId"
+                      value={formData.stationId}
+                      onChange={handleChange}
+                      className="agil-select"
+                      required={isAgent}
+                    >
+                      <option value="">Select a station</option>
+                      {stations?.map((station) => (
+                        <option key={station._id} value={station._id}>
+                          {station.name} — {station.address}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="counterNumber">Counter Number</Label>
+                    <Input
+                      id="counterNumber"
+                      value={formData.counterNumber}
+                      onChange={handleChange}
+                      placeholder="e.g. 1"
+                      required={isAgent}
+                    />
+                  </div>
+                </>
+              )}
             </>
           ) : (
             <div className="space-y-2">

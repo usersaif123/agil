@@ -24,6 +24,7 @@ export interface QueueTicket {
   position: number;
   createdAt: string;
   calledAt?: string;
+  counterNumber?: string;
   client?: {
     firstName: string;
     lastName: string;

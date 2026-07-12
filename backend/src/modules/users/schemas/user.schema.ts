@@ -35,6 +35,9 @@ export class User {
   companyId?: string;
 
   @Prop()
+  counterNumber?: string;
+
+  @Prop()
   fcmToken?: string;
 
   @Prop()

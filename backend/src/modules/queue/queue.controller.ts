@@ -45,13 +45,13 @@ export class QueueController {
   }
 
   @Patch(':id/call')
-  @Roles(Role.MANAGER, Role.SUPERADMIN)
-  callTicket(@Param('id') id: string) {
-    return this.queueService.callTicket(id);
+  @Roles(Role.MANAGER, Role.SUPERADMIN, Role.AGENT_GUILLET)
+  callTicket(@Param('id') id: string, @Request() req) {
+    return this.queueService.callTicket(id, req.user.userId);
   }
 
   @Patch(':id/complete')
-  @Roles(Role.MANAGER, Role.SUPERADMIN)
+  @Roles(Role.MANAGER, Role.SUPERADMIN, Role.AGENT_GUILLET)
   completeTicket(@Param('id') id: string) {
     return this.queueService.completeTicket(id);
   }
