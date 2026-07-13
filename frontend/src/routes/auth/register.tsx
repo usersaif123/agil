@@ -69,7 +69,11 @@ function RegisterComponent() {
             stationId: formData.stationId || undefined,
             counterNumber: formData.counterNumber || undefined,
           }
-        : formData;
+        : {
+            ...formData,
+            stationId: undefined,
+            counterNumber: undefined,
+          };
       const response = await api.post('/auth/register', payload);
       const { user, accessToken, refreshToken } = response.data;
 
