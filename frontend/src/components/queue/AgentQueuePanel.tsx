@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getStationQueues, callTicket, completeTicket } from '@/services/queue';
 import { useAgentSocket } from '@/hooks/useAgentSocket';
 import { Button } from '@/components/ui/button';
-import { PhoneCall, CheckCircle, Bell } from 'lucide-react';
+import { PhoneCall, CheckCircle, Bell, Users, Clock, UserX } from 'lucide-react';
 import {
   SERVICE_LABELS,
   PAYMENT_LABELS,
@@ -71,36 +71,51 @@ export function AgentQueuePanel({ stationId }: AgentQueuePanelProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {hasNewTicket && (
-        <div className="flex items-center justify-between rounded-md border border-primary/30 bg-[color-mix(in_srgb,var(--agil-yellow)_10%,transparent)] p-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-            <Bell className="h-4 w-4" />
-            New ticket received!
+        <div className="flex items-center justify-between rounded-lg border border-primary/40 bg-[color-mix(in_srgb,var(--agil-yellow)_12%,transparent)] p-4 shadow-[var(--shadow-glow)]">
+          <div className="flex items-center gap-3 text-sm font-semibold text-primary">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15">
+              <Bell className="h-4 w-4" />
+            </span>
+            New ticket received — a client joined the queue
           </div>
-          <Button variant="ghost" size="sm" onClick={dismissNotification}>
+          <Button variant="ghost" size="sm" onClick={dismissNotification} className="text-primary hover:text-primary">
             Dismiss
           </Button>
         </div>
       )}
 
       {currentServing && (
-        <div className="agil-card border-primary/40 bg-[color-mix(in_srgb,var(--agil-yellow)_8%,transparent)] p-5">
-          <p className="kpi-label">Currently Serving</p>
-          <div className="mt-3 flex items-center justify-between">
-            <div>
-              <p className="font-display text-3xl font-bold text-primary">
+        <div className="agil-card overflow-hidden border-primary/50 bg-[color-mix(in_srgb,var(--agil-yellow)_8%,var(--bg-surface))] p-0 shadow-[var(--shadow-glow)]">
+          <div className="border-b border-primary/20 bg-[color-mix(in_srgb,var(--agil-yellow)_10%,transparent)] px-5 py-3">
+            <p className="kpi-label">Currently Serving</p>
+          </div>
+          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-2">
+              <p className="font-display text-4xl font-bold tracking-tight text-primary sm:text-5xl">
                 {currentServing.ticketNumber}
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {SERVICE_LABELS[currentServing.serviceType]} • {PAYMENT_LABELS[currentServing.paymentMethod ?? 'carte_agilis']}
-              </p>
+              <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/60 px-2.5 py-1">
+                  {SERVICE_LABELS[currentServing.serviceType]}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/60 px-2.5 py-1">
+                  {PAYMENT_LABELS[currentServing.paymentMethod ?? 'carte_agilis']}
+                </span>
+                {currentServing.counterNumber && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-primary">
+                    Counter #{currentServing.counterNumber}
+                  </span>
+                )}
+              </div>
             </div>
             <Button
               variant="hero"
-              size="sm"
+              size="lg"
               onClick={() => completeMutation.mutate(currentServing.id)}
               disabled={completeMutation.isPending}
+              className="sm:w-40"
             >
               <CheckCircle className="h-4 w-4" /> Finish
             </Button>
@@ -108,28 +123,61 @@ export function AgentQueuePanel({ stationId }: AgentQueuePanelProps) {
         </div>
       )}
 
-      <div className="agil-card p-5">
-        <p className="kpi-label">Waiting Queue</p>
+      <div className="agil-card overflow-hidden p-0">
+        <div className="border-b border-border px-5 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <p className="kpi-label">Waiting Queue</p>
+            </div>
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-xs font-bold text-muted-foreground">
+              {sortedWaiting.length}
+            </span>
+          </div>
+        </div>
         {sortedWaiting.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No tickets waiting</p>
+          <div className="flex flex-col items-center justify-center gap-2 p-10 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary/60 text-muted-foreground">
+              <UserX className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-medium text-muted-foreground">No tickets waiting</p>
+            <p className="text-xs text-muted-foreground">New bookings will appear here automatically</p>
+          </div>
         ) : (
-          <div className="mt-3 space-y-2">
+          <div className="divide-y divide-border">
             {sortedWaiting.map((ticket) => (
               <div
                 key={ticket.id}
-                className="flex items-center justify-between rounded-md border border-border bg-secondary/30 px-4 py-3"
+                className="flex items-center justify-between px-5 py-4 transition-colors motion-safe:hover:bg-secondary/40"
               >
-                <div>
-                  <p className="font-semibold text-foreground">{ticket.ticketNumber}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {SERVICE_LABELS[ticket.serviceType]} • Pos #{ticket.position} • ~{ticket.estimatedWaitMinutes} min
-                  </p>
+                <div className="flex items-center gap-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary/80 text-sm font-bold text-muted-foreground">
+                    #{ticket.position}
+                  </span>
+                  <div className="space-y-1">
+                    <p className="font-display text-lg font-bold tracking-tight text-foreground">
+                      {ticket.ticketNumber}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span className="rounded-full bg-secondary/60 px-2 py-0.5">
+                        {SERVICE_LABELS[ticket.serviceType]}
+                      </span>
+                      <span className="rounded-full bg-secondary/60 px-2 py-0.5">
+                        {PAYMENT_LABELS[ticket.paymentMethod ?? 'carte_agilis']}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        <Clock className="h-3 w-3" />
+                        ~{ticket.estimatedWaitMinutes} min
+                      </span>
+                    </div>
+                  </div>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => callMutation.mutate(ticket.id)}
                   disabled={callMutation.isPending || !!currentServing}
+                  className="shrink-0"
                 >
                   <PhoneCall className="h-4 w-4" /> Call
                 </Button>

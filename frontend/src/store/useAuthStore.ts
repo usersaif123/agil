@@ -8,6 +8,7 @@ interface User {
   lastName: string;
   role: 'client' | 'supplier' | 'manager' | 'superadmin' | 'agent_guichet';
   stationId?: string;
+  counterNumber?: string;
 }
 
 interface AuthState {

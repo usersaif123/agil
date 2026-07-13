@@ -25,6 +25,8 @@ import {
   TrendingUp,
   AlertTriangle,
   Crown,
+  MapPin,
+  UserCheck,
 } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
@@ -122,15 +124,34 @@ function AgentDashboard() {
 
   return (
     <SiteShell>
-      <section className="border-b border-border bg-[var(--bg-surface)]">
-        <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
-          <p className="kpi-label">Agent Guichet</p>
-          <h1 className="mt-2 font-display text-3xl font-bold">
-            {myStation ? myStation.name : 'Station'}
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            {myStation ? myStation.address : 'Loading station...'}
-          </p>
+      <section className="relative overflow-hidden border-b border-border bg-[var(--bg-surface)]">
+        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, var(--text-primary) 1px, transparent 0)', backgroundSize: '24px 24px' }} />
+        <div className="relative mx-auto max-w-7xl px-5 py-10 lg:px-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="kpi-label">Agent Guichet Dashboard</p>
+              <h1 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+                {myStation ? myStation.name : 'Station'}
+              </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-4 w-4 text-primary" />
+                  {myStation ? myStation.address : 'Loading station...'}
+                </span>
+                <span className="hidden h-4 w-px bg-border sm:block" />
+                <span className="inline-flex items-center gap-1.5">
+                  <UserCheck className="h-4 w-4 text-primary" />
+                  {user?.firstName} {user?.lastName}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-[color-mix(in_srgb,var(--agil-yellow)_10%,transparent)] px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+                <span className="h-2 w-2 rounded-full bg-primary" />
+                Counter {user?.counterNumber ?? '-'}
+              </span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -141,7 +162,9 @@ function AgentDashboard() {
             <AgentTicketHistory stationId={stationId} />
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">No station assigned to your account.</p>
+          <div className="agil-card p-8 text-center">
+            <p className="text-sm text-muted-foreground">No station assigned to your account.</p>
+          </div>
         )}
       </div>
     </SiteShell>

@@ -3,6 +3,7 @@ import { getStationQueues } from '@/services/queue';
 import { useAgentSocket } from '@/hooks/useAgentSocket';
 import { useQueryClient } from '@tanstack/react-query';
 import { SERVICE_LABELS, PAYMENT_LABELS, type PaymentMethod, type QueueTicket } from '@/types/queue';
+import { CheckCircle, UserX, Clock } from 'lucide-react';
 
 interface AgentTicketHistoryProps {
   stationId: string;
@@ -47,36 +48,69 @@ export function AgentTicketHistory({ stationId }: AgentTicketHistoryProps) {
 
   if (completedTickets.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No completed tickets yet.
-      </p>
+      <div className="agil-card p-8 text-center">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-secondary/60 text-muted-foreground">
+          <Clock className="h-5 w-5" />
+        </div>
+        <p className="text-sm font-medium text-muted-foreground">No completed tickets yet</p>
+        <p className="mt-1 text-xs text-muted-foreground">Finished tickets will appear here</p>
+      </div>
     );
   }
 
   return (
-    <div className="agil-card p-5">
-      <p className="kpi-label">Ticket History</p>
-      <div className="mt-3 space-y-2">
+    <div className="agil-card overflow-hidden p-0">
+      <div className="border-b border-border px-5 py-4">
+        <p className="kpi-label">Ticket History</p>
+      </div>
+      <div className="divide-y divide-border">
         {completedTickets.map((ticket) => (
           <div
             key={ticket.id}
-            className="flex items-center justify-between rounded-md border border-border bg-secondary/20 px-4 py-3"
+            className="flex items-center justify-between px-5 py-4 transition-colors motion-safe:hover:bg-secondary/40"
           >
-            <div>
-              <p className="font-semibold text-foreground">{ticket.ticketNumber}</p>
-              <p className="text-xs text-muted-foreground">
-                {SERVICE_LABELS[ticket.serviceType]} • {formatPayment(ticket.paymentMethod)}
-              </p>
-              {ticket.calledAt && (
-                <p className="text-xs text-muted-foreground">
-                  Called at {new Date(ticket.calledAt).toLocaleTimeString('fr-TN', { hour: '2-digit', minute: '2-digit' })}
+            <div className="flex items-center gap-4">
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                ticket.status === 'done'
+                  ? 'bg-[color-mix(in_srgb,var(--success)_15%,transparent)] text-[var(--success)]'
+                  : 'bg-[color-mix(in_srgb,var(--muted-foreground)_15%,transparent)] text-muted-foreground'
+              }`}>
+                {ticket.status === 'done' ? (
+                  <CheckCircle className="h-5 w-5" />
+                ) : (
+                  <UserX className="h-5 w-5" />
+                )}
+              </div>
+              <div className="space-y-1">
+                <p className="font-display text-base font-bold tracking-tight text-foreground">
+                  {ticket.ticketNumber}
                 </p>
-              )}
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="rounded-full bg-secondary/60 px-2 py-0.5">
+                    {SERVICE_LABELS[ticket.serviceType]}
+                  </span>
+                  <span className="rounded-full bg-secondary/60 px-2 py-0.5">
+                    {formatPayment(ticket.paymentMethod)}
+                  </span>
+                  {ticket.counterNumber && (
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">
+                      Counter #{ticket.counterNumber}
+                    </span>
+                  )}
+                </div>
+                {ticket.calledAt && (
+                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock className="h-3 w-3" />
+                    Called at {new Date(ticket.calledAt).toLocaleTimeString('fr-TN', { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                )}
+              </div>
             </div>
-            <span className={`
-              rounded-full px-2 py-1 text-xs font-bold uppercase
-              ${ticket.status === 'done' ? 'bg-success/15 text-success' : 'bg-muted-foreground/15 text-muted-foreground'}
-            `}>
+            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${
+              ticket.status === 'done'
+                ? 'bg-[color-mix(in_srgb,var(--success)_15%,transparent)] text-[var(--success)]'
+                : 'bg-[color-mix(in_srgb,var(--muted-foreground)_15%,transparent)] text-muted-foreground'
+            }`}>
               {ticket.status === 'done' ? 'Completed' : 'No-show'}
             </span>
           </div>
