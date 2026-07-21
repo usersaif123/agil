@@ -46,6 +46,9 @@ export class Ticket {
   @Prop()
   servedAt?: Date;
 
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User' })
+  agentId?: string;
+
   @Prop()
   counterNumber?: string;
 }

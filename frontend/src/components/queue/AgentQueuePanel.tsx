@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getStationQueues, callTicket, completeTicket } from '@/services/queue';
+import { getStationQueues, callTicket, completeTicket, declineTicket } from '@/services/queue';
 import { useAgentSocket } from '@/hooks/useAgentSocket';
 import { Button } from '@/components/ui/button';
-import { PhoneCall, CheckCircle, Bell, Users, Clock, UserX } from 'lucide-react';
+import { PhoneCall, CheckCircle, XCircle, Bell, Users, Clock, UserX } from 'lucide-react';
 import {
   SERVICE_LABELS,
   PAYMENT_LABELS,
@@ -44,6 +44,13 @@ export function AgentQueuePanel({ stationId }: AgentQueuePanelProps) {
 
   const completeMutation = useMutation({
     mutationFn: completeTicket,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['queue', stationId] });
+    },
+  });
+
+  const declineMutation = useMutation({
+    mutationFn: declineTicket,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['queue', stationId] });
     },
@@ -110,15 +117,26 @@ export function AgentQueuePanel({ stationId }: AgentQueuePanelProps) {
                 )}
               </div>
             </div>
-            <Button
-              variant="hero"
-              size="lg"
-              onClick={() => completeMutation.mutate(currentServing.id)}
-              disabled={completeMutation.isPending}
-              className="sm:w-40"
-            >
-              <CheckCircle className="h-4 w-4" /> Finish
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="destructive"
+                size="lg"
+                onClick={() => declineMutation.mutate(currentServing.id)}
+                disabled={declineMutation.isPending}
+                className="sm:w-32"
+              >
+                <XCircle className="h-4 w-4" /> Decline
+              </Button>
+              <Button
+                variant="hero"
+                size="lg"
+                onClick={() => completeMutation.mutate(currentServing.id)}
+                disabled={completeMutation.isPending}
+                className="sm:w-40"
+              >
+                <CheckCircle className="h-4 w-4" /> Finish
+              </Button>
+            </div>
           </div>
         </div>
       )}

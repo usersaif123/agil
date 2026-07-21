@@ -56,6 +56,12 @@ export class QueueController {
     return this.queueService.completeTicket(id);
   }
 
+  @Patch(':id/decline')
+  @Roles(Role.MANAGER, Role.SUPERADMIN, Role.AGENT_GUILLET)
+  declineTicket(@Param('id') id: string) {
+    return this.queueService.declineTicket(id);
+  }
+
   @Delete(':id')
   cancelTicket(@Param('id') id: string, @Request() req) {
     return this.queueService.cancelTicket(id, req.user.userId, req.user.role);

@@ -25,6 +25,11 @@ export interface QueueTicket {
   createdAt: string;
   calledAt?: string;
   counterNumber?: string;
+  agentId?: string;
+  rating?: {
+    value: number;
+    comment?: string;
+  };
   client?: {
     firstName: string;
     lastName: string;

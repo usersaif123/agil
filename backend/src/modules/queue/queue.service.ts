@@ -19,6 +19,7 @@ import { UsersService } from '../users/users.service';
 import { QueueGateway } from '../websockets/queue.gateway';
 import { MailService } from '../mail/mail.service';
 import { StationsService } from '../stations/stations.service';
+import { RatingsService } from '../ratings/ratings.service';
 import { CreateQueueTicketDto } from './dto/create-queue-ticket.dto';
 import {
   DEFAULT_SERVICE_TIMES,
@@ -42,6 +43,11 @@ export interface TicketResponse {
   createdAt: Date;
   calledAt?: Date;
   counterNumber?: string;
+  agentId?: string;
+  rating?: {
+    value: number;
+    comment?: string;
+  };
   client?: {
     firstName: string;
     lastName: string;
@@ -59,6 +65,7 @@ export class QueueService {
     private queueGateway: QueueGateway,
     private mailService: MailService,
     private stationsService: StationsService,
+    private ratingsService: RatingsService,
   ) {}
 
   async getQueue(
@@ -180,7 +187,23 @@ export class QueueService {
       createdAt: ticket.takenAt,
       calledAt: ticket.calledAt,
       counterNumber: ticket.counterNumber,
+      agentId: ticket.agentId?.toString(),
     };
+
+    if (ticket.status === TicketStatus.DONE) {
+      const rating = await this.ratingsService
+        .findByAgent(ticket.agentId?.toString() || '')
+        .catch(() => null);
+      const ticketRating = rating?.find(
+        (r) => r.ticketId.toString() === ticket._id.toString(),
+      );
+      if (ticketRating) {
+        response.rating = {
+          value: ticketRating.rating,
+          comment: ticketRating.comment,
+        };
+      }
+    }
 
     if (includeClient) {
       const client = await this.usersService.findById(
@@ -364,6 +387,7 @@ export class QueueService {
       if (caller?.counterNumber) {
         counterNumber = caller.counterNumber;
         ticket.counterNumber = counterNumber;
+        ticket.agentId = callerId;
       }
     }
 
@@ -399,6 +423,34 @@ export class QueueService {
     await queue.save();
 
     const response = await this.toTicketResponse(queue, ticket, true);
+    this.emitQueueUpdate(queue);
+    return response;
+  }
+
+  async declineTicket(ticketId: string): Promise<TicketResponse> {
+    const { queue, ticket } = await this.findTicketContext(ticketId);
+
+    if (ticket.status !== TicketStatus.CALLED) {
+      throw new BadRequestException('Only called tickets can be declined');
+    }
+
+    ticket.status = TicketStatus.NO_SHOW;
+    if (queue.currentlyServing === ticket.ticketNumber) {
+      queue.currentlyServing = undefined;
+    }
+    await queue.save();
+
+    const response = await this.toTicketResponse(queue, ticket, true);
+
+    const client = await this.usersService.findById(ticket.clientId.toString());
+    if (client?.email) {
+      void this.mailService.sendDeclineNotification(client.email, {
+        ticketNumber: ticket.ticketNumber,
+        stationName: response.stationName,
+        serviceType: queue.serviceType,
+      });
+    }
+
     this.emitQueueUpdate(queue);
     return response;
   }

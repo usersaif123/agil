@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useQueries, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getStationQueues, cancelTicket } from '@/services/queue';
 import { useQueueSocket } from '@/hooks/useQueueSocket';
@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { Button } from '@/components/ui/button';
 import { Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { RatingCard } from './RatingCard';
 import {
   SERVICE_LABELS,
   SERVICE_TYPES,
@@ -51,7 +52,7 @@ function TicketCard({ ticket, onCancel, isNotified }: { ticket: QueueTicket; onC
       {isNotified && isCalled && (
         <div className="mb-3 flex items-center gap-2 rounded-sm bg-primary/10 p-2 text-sm font-semibold text-primary">
           <Bell className="h-4 w-4" />
-          It's your turn! Please proceed to counter {ticket.counterNumber ?? ''}.
+          It's your turn! Please proceed to counter {ticket.counterNumber ? `#${ticket.counterNumber}` : 'the bay'}.
         </div>
       )}
       <div className="flex items-start justify-between gap-3">
@@ -129,6 +130,19 @@ export function ClientQueuePanel({ stations }: ClientQueuePanelProps) {
     .flatMap((lane) => lane.tickets)
     .filter((t) => t.clientId === user?.id && ACTIVE_STATUSES.includes(t.status));
 
+  const currentRatingTicket = useMemo(() => {
+    const completed = stationQueries
+      .flatMap((q) => q.data?.lanes ?? [])
+      .flatMap((lane) => lane.tickets)
+      .filter((t) => {
+        if (t.clientId !== user?.id) return false;
+        const isDone = t.status === 'done';
+        const alreadyRated = t.rating && t.rating.value > 0;
+        return isDone && !alreadyRated;
+      });
+    return completed.find((t) => t.agentId) || null;
+  }, [stationQueries, user?.id]);
+
   useEffect(() => {
     const newNotifications = new Set(notifiedRef.current);
     myTickets.forEach((ticket) => {
@@ -153,6 +167,10 @@ export function ClientQueuePanel({ stations }: ClientQueuePanelProps) {
     });
   };
 
+  const handleRatingComplete = () => {
+    queryClient.invalidateQueries({ queryKey: ['queue'] });
+  };
+
   const invalidateAll = () => {
     stations.forEach((station) => {
       queryClient.invalidateQueries({ queryKey: ['queue', station._id] });
@@ -169,6 +187,17 @@ export function ClientQueuePanel({ stations }: ClientQueuePanelProps) {
     mutationFn: cancelTicket,
     onSuccess: invalidateAll,
   });
+
+  if (currentRatingTicket && currentRatingTicket.agentId) {
+    return (
+      <RatingCard
+        key={currentRatingTicket.id}
+        ticketId={currentRatingTicket.id}
+        agentId={currentRatingTicket.agentId}
+        onComplete={handleRatingComplete}
+      />
+    );
+  }
 
   if (isLoading) {
     return <p className="text-sm text-muted-foreground">Loading your tickets...</p>;

@@ -6,6 +6,7 @@ import { QueueController } from './queue.controller';
 import { UsersModule } from '../users/users.module';
 import { MailModule } from '../mail/mail.module';
 import { StationsModule } from '../stations/stations.module';
+import { RatingsModule } from '../ratings/ratings.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { StationsModule } from '../stations/stations.module';
     UsersModule,
     MailModule,
     StationsModule,
+    RatingsModule,
   ],
   exports: [QueueService],
   providers: [QueueService],

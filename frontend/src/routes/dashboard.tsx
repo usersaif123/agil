@@ -7,6 +7,7 @@ import { ClientQueuePanel } from "@/components/queue/ClientQueuePanel";
 import { AgentQueuePanel } from "@/components/queue/AgentQueuePanel";
 import { AgentTicketHistory } from "@/components/queue/AgentTicketHistory";
 import { ManagerQueueLanes } from "@/components/queue/ManagerQueueLanes";
+import { getAgentAverageRating } from "@/services/queue";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -19,14 +20,15 @@ import {
   CartesianGrid,
 } from "recharts";
 import {
+  MapPin,
+  UserCheck,
+  Star,
   Clock,
   UserX,
   Gauge,
   TrendingUp,
   AlertTriangle,
   Crown,
-  MapPin,
-  UserCheck,
 } from "lucide-react";
 import { SiteShell } from "@/components/site/SiteShell";
 import { Button } from "@/components/ui/button";
@@ -122,6 +124,12 @@ function AgentDashboard() {
   const myStation = stations?.find((s) => s._id === user?.stationId);
   const stationId = myStation?._id;
 
+  const { data: avgRating } = useQuery({
+    queryKey: ['agent-rating', user?.id],
+    queryFn: () => getAgentAverageRating(user?.id || ''),
+    enabled: !!user?.id,
+  });
+
   return (
     <SiteShell>
       <section className="relative overflow-hidden border-b border-border bg-[var(--bg-surface)]">
@@ -145,7 +153,25 @@ function AgentDashboard() {
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              {avgRating && avgRating.count > 0 && (
+                <div className="flex items-center gap-2 rounded-lg border border-border bg-secondary/40 px-4 py-2">
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`h-4 w-4 ${
+                          star <= Math.round(avgRating.average)
+                            ? 'fill-[var(--agil-yellow)] text-[var(--agil-yellow)]'
+                            : 'fill-none text-muted-foreground'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-sm font-semibold text-foreground">{avgRating.average}</span>
+                  <span className="text-xs text-muted-foreground">({avgRating.count} reviews)</span>
+                </div>
+              )}
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-[color-mix(in_srgb,var(--agil-yellow)_10%,transparent)] px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
                 <span className="h-2 w-2 rounded-full bg-primary" />
                 Counter {user?.counterNumber ?? '-'}

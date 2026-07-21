@@ -13,6 +13,7 @@ import { DeliveriesModule } from './modules/deliveries/deliveries.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { GeofencingModule } from './modules/geofencing/geofencing.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { RatingsModule } from './modules/ratings/ratings.module';
 import { WebsocketsModule } from './modules/websockets/websockets.module';
 
 @Module({
@@ -38,6 +39,7 @@ import { WebsocketsModule } from './modules/websockets/websockets.module';
     GeofencingModule,
     AnalyticsModule,
     WebsocketsModule,
+    RatingsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

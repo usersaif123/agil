@@ -3,7 +3,7 @@ import { getStationQueues } from '@/services/queue';
 import { useAgentSocket } from '@/hooks/useAgentSocket';
 import { useQueryClient } from '@tanstack/react-query';
 import { SERVICE_LABELS, PAYMENT_LABELS, type PaymentMethod, type QueueTicket } from '@/types/queue';
-import { CheckCircle, UserX, Clock } from 'lucide-react';
+import { CheckCircle, UserX, Clock, Star } from 'lucide-react';
 
 interface AgentTicketHistoryProps {
   stationId: string;
@@ -67,52 +67,73 @@ export function AgentTicketHistory({ stationId }: AgentTicketHistoryProps) {
         {completedTickets.map((ticket) => (
           <div
             key={ticket.id}
-            className="flex items-center justify-between px-5 py-4 transition-colors motion-safe:hover:bg-secondary/40"
+            className="px-5 py-4 transition-colors motion-safe:hover:bg-secondary/40"
           >
-            <div className="flex items-center gap-4">
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                  ticket.status === 'done'
+                    ? 'bg-[color-mix(in_srgb,var(--success)_15%,transparent)] text-[var(--success)]'
+                    : 'bg-[color-mix(in_srgb,var(--muted-foreground)_15%,transparent)] text-muted-foreground'
+                }`}>
+                  {ticket.status === 'done' ? (
+                    <CheckCircle className="h-5 w-5" />
+                  ) : (
+                    <UserX className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <p className="font-display text-base font-bold tracking-tight text-foreground">
+                    {ticket.ticketNumber}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span className="rounded-full bg-secondary/60 px-2 py-0.5">
+                      {SERVICE_LABELS[ticket.serviceType]}
+                    </span>
+                    <span className="rounded-full bg-secondary/60 px-2 py-0.5">
+                      {formatPayment(ticket.paymentMethod)}
+                    </span>
+                    {ticket.counterNumber && (
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">
+                        Counter #{ticket.counterNumber}
+                      </span>
+                    )}
+                  </div>
+                  {ticket.calledAt && (
+                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock className="h-3 w-3" />
+                      Called at {new Date(ticket.calledAt).toLocaleTimeString('fr-TN', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  )}
+                  {ticket.rating && (
+                    <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-0.5">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`h-3 w-3 ${
+                              star <= ticket.rating!.value
+                                ? 'fill-[var(--agil-yellow)] text-[var(--agil-yellow)]'
+                                : 'fill-none text-muted-foreground'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      {ticket.rating.comment && (
+                        <span className="text-xs text-muted-foreground">— {ticket.rating.comment}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${
                 ticket.status === 'done'
                   ? 'bg-[color-mix(in_srgb,var(--success)_15%,transparent)] text-[var(--success)]'
                   : 'bg-[color-mix(in_srgb,var(--muted-foreground)_15%,transparent)] text-muted-foreground'
               }`}>
-                {ticket.status === 'done' ? (
-                  <CheckCircle className="h-5 w-5" />
-                ) : (
-                  <UserX className="h-5 w-5" />
-                )}
-              </div>
-              <div className="space-y-1">
-                <p className="font-display text-base font-bold tracking-tight text-foreground">
-                  {ticket.ticketNumber}
-                </p>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span className="rounded-full bg-secondary/60 px-2 py-0.5">
-                    {SERVICE_LABELS[ticket.serviceType]}
-                  </span>
-                  <span className="rounded-full bg-secondary/60 px-2 py-0.5">
-                    {formatPayment(ticket.paymentMethod)}
-                  </span>
-                  {ticket.counterNumber && (
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">
-                      Counter #{ticket.counterNumber}
-                    </span>
-                  )}
-                </div>
-                {ticket.calledAt && (
-                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock className="h-3 w-3" />
-                    Called at {new Date(ticket.calledAt).toLocaleTimeString('fr-TN', { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                )}
-              </div>
+                {ticket.status === 'done' ? 'Completed' : 'No-show'}
+              </span>
             </div>
-            <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold uppercase tracking-wide ${
-              ticket.status === 'done'
-                ? 'bg-[color-mix(in_srgb,var(--success)_15%,transparent)] text-[var(--success)]'
-                : 'bg-[color-mix(in_srgb,var(--muted-foreground)_15%,transparent)] text-muted-foreground'
-            }`}>
-              {ticket.status === 'done' ? 'Completed' : 'No-show'}
-            </span>
           </div>
         ))}
       </div>
